@@ -1,0 +1,655 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tenant Bedspace Finder &amp; Reservation — BedspaceLink</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5858a2cbb055cfdb===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-cobalt': '#0D47A1',
+        'royal-blue': '#1976D2',
+        'sky-blue': '#42A5F5',
+        'soft-azure': '#90CAF9',
+        'ice-tint': '#E1F5FE',
+        'light-primary': '#005DAC',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1976D2',
+        'light-on-primary-container': '#FFFDFF',
+        'light-secondary': '#00629D',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#4FAFFF',
+        'light-on-secondary-container': '#004069',
+        'light-tertiary': '#944700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#BA5B00',
+        'light-on-tertiary-container': '#FFFEFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#181C21',
+        'light-surface': '#F9F9FF',
+        'light-surface-dim': '#D8DAE2',
+        'light-surface-bright': '#F9F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3FC',
+        'light-surface-container': '#ECEDF6',
+        'light-surface-container-high': '#E6E8F0',
+        'light-surface-container-highest': '#E0E2EA',
+        'light-on-surface': '#181C21',
+        'light-surface-variant': '#DDE2F0',
+        'light-on-surface-variant': '#414752',
+        'light-outline': '#717783',
+        'light-outline-variant': '#C1C6D4',
+        'light-inverse-surface': '#2D3037',
+        'light-inverse-on-surface': '#EFF0F9',
+        'light-inverse-primary': '#A5C8FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#95F8A7',
+        'light-on-success-container': '#00210A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDBCA',
+        'light-on-warning-container': '#331200',
+        'dark-primary': '#A5C8FF',
+        'dark-on-primary': '#00315F',
+        'dark-primary-container': '#1976D2',
+        'dark-on-primary-container': '#FFFDFF',
+        'dark-secondary': '#99CBFF',
+        'dark-on-secondary': '#003355',
+        'dark-secondary-container': '#2C96E5',
+        'dark-on-secondary-container': '#001A2F',
+        'dark-tertiary': '#FFB688',
+        'dark-on-tertiary': '#512400',
+        'dark-tertiary-container': '#BA5B00',
+        'dark-on-tertiary-container': '#FFFEFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101319',
+        'dark-on-background': '#E0E2EA',
+        'dark-surface': '#101319',
+        'dark-surface-dim': '#101319',
+        'dark-surface-bright': '#363940',
+        'dark-surface-container-lowest': '#0B0E14',
+        'dark-surface-container-low': '#181C21',
+        'dark-surface-container': '#1C2026',
+        'dark-surface-container-high': '#272A30',
+        'dark-surface-container-highest': '#32353B',
+        'dark-on-surface': '#E0E2EA',
+        'dark-surface-variant': '#414752',
+        'dark-on-surface-variant': '#C1C6D4',
+        'dark-outline': '#8B919E',
+        'dark-outline-variant': '#414752',
+        'dark-inverse-surface': '#E0E2EA',
+        'dark-inverse-on-surface': '#2D3037',
+        'dark-inverse-primary': '#005FAF',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+        'dark-success': '#79DB8D',
+        'dark-on-success': '#003916',
+        'dark-success-container': '#005323',
+        'dark-on-success-container': '#95F8A7',
+        'dark-warning': '#FFB68E',
+        'dark-on-warning': '#532200',
+        'dark-warning-container': '#763300',
+        'dark-on-warning-container': '#FFDBCA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-[240px_1fr]">
+    <!-- Shared Navigation Sidebar -->
+    <aside class="min-h-screen bg-light-surface-container-low border-r border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-2 pt-1">
+          <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">king_bed</span>
+          </div>
+          <div>
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg text-deep-cobalt block leading-none">BedspaceLink</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Reservation &amp; Ops</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-1">
+          <a href="../tenant-bedspace-finder/TenantBedspaceFinder.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-ice-tint text-deep-cobalt font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+            <span data-design-text-token="label-lg">Bedspace Finder</span>
+          </a>
+          <a href="../landlord-operations/LandlordOperations.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">apartment</span>
+            <span data-design-text-token="label-lg">Landlord Console</span>
+          </a>
+          <a href="../admin-verification/AdminVerification.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">verified_user</span>
+            <span data-design-text-token="label-lg">Admin &amp; Verify</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-full bg-ice-tint text-deep-cobalt flex items-center justify-center font-headline text-label-lg">AR</div>
+        <div class="min-w-0">
+          <p data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface truncate">Andrea Reyes</p>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant truncate">Verified Tenant</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex flex-col min-h-screen">
+      <!-- Shared Header -->
+      <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <div>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Bedspace Finder &amp; Roommate Match</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Select an available bedspace, check compatibility, and record your reservation deposit.</p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" id="open-notif-btn" class="relative inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-ice-tint hover:text-light-primary transition-colors duration-state-change" aria-label="Transaction notifications">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span id="notif-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-royal-blue"></span>
+          </button>
+          <button type="button" id="open-register-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-sm px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:bg-ice-tint transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Register account</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="p-gutter-lg pb-24 max-w-[1280px] w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Tenant Preference & Search Filter Bar -->
+        <section class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md items-end">
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-1.5 md:col-span-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Search location or residence</span>
+              <div class="relative flex items-center">
+                <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none">search</span>
+                <input id="search-input" type="search" placeholder="e.g. Sampaloc, Taft, Katipunan..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-3 py-2 text-body-md text-light-on-surface placeholder:text-light-outline focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none">
+              </div>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Room policy</span>
+              <select id="gender-filter" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none">
+                <option value="all">All policies</option>
+                <option value="Female-only">Female-only</option>
+                <option value="Male-only">Male-only</option>
+                <option value="Co-ed">Co-ed</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Max monthly rate</span>
+              <select id="rate-filter" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none">
+                <option value="99999">Any budget</option>
+                <option value="4000">Up to ₱4,000/mo</option>
+                <option value="4500">Up to ₱4,500/mo</option>
+                <option value="5500">Up to ₱5,500/mo</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Roommate Compatibility Preferences -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-3 border-t border-light-outline-variant">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">My roommate preferences:</span>
+              <button type="button" data-pref="quiet" class="pref-chip inline-flex items-center gap-1 px-3 py-1 rounded-full bg-ice-tint text-deep-cobalt border border-soft-azure font-label text-label-sm cursor-pointer">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span> Quiet study hours
+              </button>
+              <button type="button" data-pref="nonsmoking" class="pref-chip inline-flex items-center gap-1 px-3 py-1 rounded-full bg-ice-tint text-deep-cobalt border border-soft-azure font-label text-label-sm cursor-pointer">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span> Non-smoking
+              </button>
+              <button type="button" data-pref="early" class="pref-chip inline-flex items-center gap-1 px-3 py-1 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant font-label text-label-sm cursor-pointer">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">wb_sunny</span> Early riser
+              </button>
+            </div>
+            <span id="results-count" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Showing 3 verified listings</span>
+          </div>
+        </section>
+
+        <!-- Listings Grid -->
+        <section id="listings-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+          <!-- Populated by JS -->
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Online Reservation & Digital Deposit Modal -->
+  <div id="reserve-modal" class="hidden fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="reserve-modal-title">
+    <div class="w-full max-w-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-xl">
+      <div class="flex items-start justify-between gap-gutter-sm">
+        <div>
+          <h2 id="reserve-modal-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Confirm Bedspace Reservation</h2>
+          <p id="reserve-modal-subtitle" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant"></p>
+        </div>
+        <button type="button" id="close-reserve-modal" class="w-9 h-9 rounded border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant hover:bg-ice-tint" aria-label="Close modal">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Form Step -->
+      <form id="reserve-form" class="flex flex-col gap-gutter-md">
+        <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between">
+          <div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant block">Selected Bedspace</span>
+            <span id="modal-bed-label" data-design-text-token="title-md" class="font-body text-title-md text-deep-cobalt"></span>
+          </div>
+          <div class="text-right">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant block">Monthly Rate</span>
+            <span id="modal-rate-label" data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-on-surface"></span>
+          </div>
+        </div>
+
+        <label class="flex flex-col gap-1.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Digital deposit or partial payment (₱)</span>
+          <input id="deposit-amount" type="number" min="1000" step="100" value="1500" required class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-mono-md tabular-nums text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Minimum ₱1,500 deposit holds the bedspace for 48 hours.</span>
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Payment channel</span>
+          <select id="payment-channel" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none">
+            <option value="GCash">GCash Instant Transfer</option>
+            <option value="Maya">Maya Wallet</option>
+            <option value="Bank Transfer">InstaPay / Bank Transfer</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Mobile number for SMS receipt</span>
+          <input id="sms-phone" type="tel" value="+63 917 555 0148" required class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none">
+        </label>
+
+        <div class="flex items-center justify-end gap-gutter-sm pt-2 border-t border-light-outline-variant">
+          <button type="button" id="cancel-reserve-btn" class="px-gutter-md py-2 rounded border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">Cancel</button>
+          <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="px-gutter-lg py-2 rounded bg-light-primary text-light-on-primary hover:bg-deep-cobalt font-label text-label-lg">Confirm &amp; record deposit</button>
+        </div>
+      </form>
+
+      <!-- Digital Receipt Step -->
+      <div id="receipt-view" class="hidden flex-col gap-gutter-md">
+        <div class="p-gutter-md rounded-md bg-light-success-container text-light-on-success-container flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">check_circle</span>
+          <div>
+            <p data-design-text-token="title-md" class="font-body text-title-md">Reservation confirmed &amp; deposit recorded</p>
+            <p data-design-text-token="body-md" class="font-body text-body-md">Digital receipt generated and sent via SMS &amp; Email.</p>
+          </div>
+        </div>
+
+        <div class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-2">
+          <div class="flex justify-between">
+            <span class="font-label text-label-md text-light-on-surface-variant">Receipt Number</span>
+            <span id="rcpt-id" class="font-mono text-mono-md text-deep-cobalt">BSL-2026-0419</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="font-label text-label-md text-light-on-surface-variant">Bedspace</span>
+            <span id="rcpt-bed" class="font-body text-body-md text-light-on-surface"></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="font-label text-label-md text-light-on-surface-variant">Deposit Paid</span>
+            <span id="rcpt-amount" class="font-mono text-mono-md tabular-nums text-light-success"></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="font-label text-label-md text-light-on-surface-variant">Channel</span>
+            <span id="rcpt-channel" class="font-body text-body-md text-light-on-surface"></span>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="button" id="done-receipt-btn" class="px-gutter-lg py-2 rounded bg-light-primary text-light-on-primary hover:bg-deep-cobalt font-label text-label-lg">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Registration Modal -->
+  <div id="register-modal" class="hidden fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="register-modal-title">
+    <div class="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-xl">
+      <div class="flex items-center justify-between">
+        <h2 id="register-modal-title" class="font-headline text-title-lg text-light-on-surface">Create BedspaceLink Account</h2>
+        <button type="button" id="close-register-modal" class="w-9 h-9 rounded border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant hover:bg-ice-tint" aria-label="Close">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form id="register-form" class="flex flex-col gap-gutter-md">
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex items-center gap-2 p-2.5 rounded border border-royal-blue bg-ice-tint cursor-pointer">
+            <input type="radio" name="role" value="Tenant" checked class="text-royal-blue focus:ring-royal-blue">
+            <span class="font-label text-label-md text-deep-cobalt">Tenant</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest cursor-pointer">
+            <input type="radio" name="role" value="Landlord" class="text-royal-blue focus:ring-royal-blue">
+            <span class="font-label text-label-md text-light-on-surface">Landlord / Manager</span>
+          </label>
+        </div>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface">Full name</span>
+          <input type="text" required placeholder="e.g. Marco Villanueva" class="w-full rounded border border-light-outline-variant px-3 py-2 text-body-md">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-light-on-surface">Email address</span>
+          <input type="email" required placeholder="marco@example.ph" class="w-full rounded border border-light-outline-variant px-3 py-2 text-body-md">
+        </label>
+        <button type="submit" class="w-full py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-deep-cobalt font-label text-label-lg">Register &amp; verify via SMS</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-6 right-6 z-50 max-w-sm rounded-md bg-light-inverse-surface text-light-inverse-on-surface px-gutter-md py-3 shadow-lg flex items-center gap-gutter-sm">
+    <span class="material-symbols-outlined text-soft-azure text-[20px]" aria-hidden="true">sms</span>
+    <p id="toast-msg" class="font-body text-body-md"></p>
+  </div>
+
+  <script data-stitch-original-script="f308964e19be4cde===../../images/room_sampaloc.jpg|||4b4c555fc2dbdd38===../../images/room_taft.jpg|||f308964e19be4cde===../../images/room_sampaloc.jpg">
+    const listings = [
+      {
+        id: 'sampaloc-204',
+        title: 'Sampaloc Rm 204',
+        location: 'Sampaloc, Manila',
+        policy: 'Female-only',
+        rate: 4200,
+        deposit: 1500,
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrDqnMT55FyYXvBkt1agPPZ_WmwkX48iOZ6aJtPbnRajSqX6RB-PSGaNfgcMvoxzGNxwhE7P9t01YNURpjybmgmZodApLs82RszSUKyzZZzP45dPOSrR9SSEk3tzXLp2YKHAX_D0aIvQeMrddQxRMSyGwnL9vIXCN1CC05OFo9RJB275E2DTg3e90Lph0I4obb2WzodmYPic2_Pz7yyPadbntjf8IW-49ubChp3BjweHNTGT9o_B',
+        baseMatch: 86,
+        tags: ['quiet', 'nonsmoking'],
+        amenities: 'Wi-Fi • Study desk • Shared kitchen',
+        beds: [
+          { id: 'B1', label: 'B1 Upper', status: 'Occupied' },
+          { id: 'B2', label: 'B2 Lower', status: 'Available' },
+          { id: 'B3', label: 'B3 Upper', status: 'Occupied' },
+          { id: 'B4', label: 'B4 Lower', status: 'Available' }
+        ],
+        selectedBed: 'B2'
+      },
+      {
+        id: 'taft-301',
+        title: 'Taft Ave Rm 301',
+        location: 'Taft Ave, Malate',
+        policy: 'Co-ed',
+        rate: 4800,
+        deposit: 1500,
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrDdq47X6lcrkydZON6BLE4m_RUfqsIdpxGHTiCXQCTl-U8vc_UNnQscxBuAkhplV6Eg81xJpSyANOvnHhw9PVjQJ-bzjDnjrm-m5pAR7BjDr_uXVfhuXTWkkyBMDTihEzuhG67YIDQyKN_VZTFt-Y53uAjW6DT4te-6Db0uFXAN-3EHOH2ohPiM6OgpwqS7gahhyv5NuEpi6W-tub5VDfHf6LZmJNAf1ayTDUsxrI3Mg10',
+        baseMatch: 78,
+        tags: ['quiet', 'early'],
+        amenities: 'Aircon • Biometric lock • Laundry',
+        beds: [
+          { id: 'A1', label: 'A1 Single', status: 'Available' },
+          { id: 'A2', label: 'A2 Single', status: 'Reserved' },
+          { id: 'A3', label: 'A3 Single', status: 'Occupied' }
+        ],
+        selectedBed: 'A1'
+      },
+      {
+        id: 'katipunan-108',
+        title: 'Katipunan Rm 108',
+        location: 'Katipunan, QC',
+        policy: 'Female-only',
+        rate: 3900,
+        deposit: 1500,
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrDqnMT55FyYXvBkt1agPPZ_WmwkX48iOZ6aJtPbnRajSqX6RB-PSGaNfgcMvoxzGNxwhE7P9t01YNURpjybmgmZodApLs82RszSUKyzZZzP45dPOSrR9SSEk3tzXLp2YKHAX_D0aIvQeMrddQxRMSyGwnL9vIXCN1CC05OFo9RJB275E2DTg3e90Lph0I4obb2WzodmYPic2_Pz7yyPadbntjf8IW-49ubChp3BjweHNTGT9o_B',
+        baseMatch: 82,
+        tags: ['nonsmoking', 'early'],
+        amenities: 'Fiber Wi-Fi • Locker • CCTV',
+        beds: [
+          { id: 'C1', label: 'C1 Lower', status: 'Available' },
+          { id: 'C2', label: 'C2 Upper', status: 'Available' },
+          { id: 'C3', label: 'C3 Lower', status: 'Occupied' },
+          { id: 'C4', label: 'C4 Upper', status: 'Occupied' }
+        ],
+        selectedBed: 'C1'
+      }
+    ];
+
+    let activePrefs = new Set(['quiet', 'nonsmoking']);
+    let currentBooking = null;
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 4200);
+    }
+
+    function computeMatch(item) {
+      let score = item.baseMatch;
+      item.tags.forEach(t => { if (activePrefs.has(t)) score += 4; });
+      return Math.min(score, 98);
+    }
+
+    function renderListings() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const policy = document.getElementById('gender-filter').value;
+      const maxRate = Number(document.getElementById('rate-filter').value);
+
+      const filtered = listings.filter(item => {
+        const matchesQuery = !q || item.title.toLowerCase().includes(q) || item.location.toLowerCase().includes(q);
+        const matchesPolicy = policy === 'all' || item.policy === policy;
+        const matchesRate = item.rate <= maxRate;
+        return matchesQuery && matchesPolicy && matchesRate;
+      });
+
+      document.getElementById('results-count').textContent = `Showing ${filtered.length} verified listing${filtered.length === 1 ? '' : 's'}`;
+      const grid = document.getElementById('listings-grid');
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="lg:col-span-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl text-center">
+          <p class="font-headline text-title-lg text-light-on-surface mb-1">No bedspaces match those filters</p>
+          <p class="font-body text-body-md text-light-on-surface-variant">Increase your max monthly rate or clear the search query.</p>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const matchPct = computeMatch(item);
+        const availCount = item.beds.filter(b => b.status === 'Available').length;
+        const selectedObj = item.beds.find(b => b.id === item.selectedBed && b.status === 'Available');
+
+        const bedButtons = item.beds.map(bed => {
+          if (bed.status !== 'Available') {
+            return `<button type="button" disabled class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-label text-label-sm cursor-not-allowed">${bed.label} • ${bed.status}</button>`;
+          }
+          const isSel = item.selectedBed === bed.id;
+          return `<button type="button" data-select-bed="${item.id}:${bed.id}" class="px-2.5 py-1.5 rounded border font-label text-label-sm cursor-pointer transition-colors duration-state-change ${isSel ? 'border-royal-blue bg-ice-tint text-deep-cobalt' : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-royal-blue'}">${bed.label}</button>`;
+        }).join('');
+
+        return `
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex flex-col justify-between h-full">
+            <div>
+              <div class="relative h-44 bg-light-surface-container">
+                <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover">
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-ice-tint text-deep-cobalt border border-soft-azure font-label text-label-sm">${matchPct}% Roommate Match</span>
+                <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/95 text-light-on-surface font-label text-label-sm border border-light-outline-variant">${item.policy}</span>
+              </div>
+              <div class="p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">${item.title}</h3>
+                    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">${item.location}</p>
+                  </div>
+                  <span class="font-mono text-mono-md tabular-nums text-deep-cobalt bg-ice-tint px-2.5 py-1 rounded-full shrink-0">₱${item.rate.toLocaleString()}/mo</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant">${item.amenities}</p>
+                <div class="pt-2 border-t border-light-outline-variant">
+                  <span class="block font-label text-label-sm text-light-on-surface-variant mb-2">Individual bedspaces (${availCount} available)</span>
+                  <div class="flex flex-wrap gap-1.5">${bedButtons}</div>
+                </div>
+              </div>
+            </div>
+            <footer class="p-gutter-md pt-3 border-t border-light-outline-variant flex items-center justify-between gap-2 bg-light-surface-container-low">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant">Deposit: ₱${item.deposit.toLocaleString()}</span>
+              <button type="button" ${selectedObj ? '' : 'disabled'} data-reserve="${item.id}" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="px-gutter-md py-2 rounded font-label text-label-lg transition-colors duration-state-change ${selectedObj ? 'bg-light-primary text-light-on-primary hover:bg-deep-cobalt cursor-pointer' : 'bg-light-surface-container-highest text-light-on-surface-variant cursor-not-allowed'}">
+                ${selectedObj ? `Reserve ${selectedObj.id}` : 'No bed selected'}
+              </button>
+            </footer>
+          </article>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('listings-grid').addEventListener('click', (e) => {
+      const selBtn = e.target.closest('[data-select-bed]');
+      if (selBtn) {
+        const [itemId, bedId] = selBtn.getAttribute('data-select-bed').split(':');
+        const item = listings.find(l => l.id === itemId);
+        if (item) { item.selectedBed = bedId; renderListings(); }
+        return;
+      }
+      const resBtn = e.target.closest('[data-reserve]');
+      if (resBtn) {
+        const itemId = resBtn.getAttribute('data-reserve');
+        const item = listings.find(l => l.id === itemId);
+        if (!item) return;
+        currentBooking = { item, bedId: item.selectedBed };
+        document.getElementById('reserve-modal-subtitle').textContent = item.title;
+        document.getElementById('modal-bed-label').textContent = `Bedspace ${item.selectedBed}`;
+        document.getElementById('modal-rate-label').textContent = `₱${item.rate.toLocaleString()}/mo`;
+        document.getElementById('reserve-form').classList.remove('hidden');
+        document.getElementById('receipt-view').classList.add('hidden');
+        document.getElementById('reserve-modal').classList.remove('hidden');
+      }
+    });
+
+    document.querySelectorAll('.pref-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pref = btn.getAttribute('data-pref');
+        if (activePrefs.has(pref)) {
+          activePrefs.delete(pref);
+          btn.classList.remove('bg-ice-tint', 'text-deep-cobalt', 'border-soft-azure');
+          btn.classList.add('bg-light-surface-container', 'text-light-on-surface-variant', 'border-light-outline-variant');
+        } else {
+          activePrefs.add(pref);
+          btn.classList.add('bg-ice-tint', 'text-deep-cobalt', 'border-soft-azure');
+          btn.classList.remove('bg-light-surface-container', 'text-light-on-surface-variant', 'border-light-outline-variant');
+        }
+        renderListings();
+      });
+    });
+
+    ['search-input', 'gender-filter', 'rate-filter'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderListings);
+      document.getElementById(id).addEventListener('change', renderListings);
+    });
+
+    document.getElementById('reserve-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!currentBooking) return;
+      const amt = Number(document.getElementById('deposit-amount').value);
+      const channel = document.getElementById('payment-channel').value;
+      const bed = currentBooking.item.beds.find(b => b.id === currentBooking.bedId);
+      if (bed) bed.status = 'Reserved';
+      currentBooking.item.selectedBed = (currentBooking.item.beds.find(b => b.status === 'Available') || {}).id || '';
+
+      const rcptNum = 'BSL-2026-' + Math.floor(1000 + Math.random() * 8999);
+      document.getElementById('rcpt-id').textContent = rcptNum;
+      document.getElementById('rcpt-bed').textContent = `${currentBooking.item.title} (${currentBooking.bedId})`;
+      document.getElementById('rcpt-amount').textContent = `₱${amt.toLocaleString()}.00`;
+      document.getElementById('rcpt-channel').textContent = channel;
+
+      document.getElementById('reserve-form').classList.add('hidden');
+      document.getElementById('receipt-view').classList.remove('hidden');
+      document.getElementById('receipt-view').classList.add('flex');
+      renderListings();
+      showToast(`SMS & Email sent: Deposit of ₱${amt.toLocaleString()} recorded (${rcptNum}).`);
+    });
+
+    ['close-reserve-modal', 'cancel-reserve-btn', 'done-receipt-btn'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => {
+        document.getElementById('reserve-modal').classList.add('hidden');
+      });
+    });
+
+    document.getElementById('open-register-btn').addEventListener('click', () => {
+      document.getElementById('register-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-register-modal').addEventListener('click', () => {
+      document.getElementById('register-modal').classList.add('hidden');
+    });
+    document.getElementById('register-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('register-modal').classList.add('hidden');
+      showToast('Verification SMS sent. Account submitted for admin review.');
+    });
+    document.getElementById('open-notif-btn').addEventListener('click', () => {
+      showToast('Latest alert: Invoice #INV-2026-0418 due Dec 5, 2026.');
+    });
+
+    renderListings();
+  </script>
+
+
+</body></html>

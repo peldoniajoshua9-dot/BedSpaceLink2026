@@ -1,0 +1,302 @@
+import { useMemo, useState } from 'react';
+import { BedDouble, Check, Search, Sun } from 'lucide-react';
+import { useBedspace } from '../context/BedspaceContext';
+import { Listing, RoommatePref } from '../types/bedspace';
+import { ReservationModal } from './Modals';
+
+const PREF_OPTIONS: { id: RoommatePref; label: string }[] = [
+  { id: 'quiet', label: 'Quiet study hours' },
+  { id: 'nonsmoking', label: 'Non-smoking' },
+  { id: 'early', label: 'Early riser' },
+];
+
+function RoomThumbnail({ listing }: { listing: Listing }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <div className="w-full h-full bg-gradient-to-br from-ice-tint via-light-surface-container-low to-light-surface-variant flex flex-col items-center justify-center gap-1.5 px-4 text-center">
+        <BedDouble className="w-8 h-8 text-deep-cobalt/70" aria-hidden="true" />
+        <span className="font-headline text-[13px] font-semibold text-deep-cobalt">
+          {listing.title}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={listing.image}
+      alt={listing.title}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="w-full h-full object-cover"
+    />
+  );
+}
+
+export function BedspaceFinderView() {
+  const { listings, activePrefs, togglePref, selectListingBed } = useBedspace();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [policyFilter, setPolicyFilter] = useState('all');
+  const [maxRate, setMaxRate] = useState('99999');
+  const [activeBooking, setActiveBooking] = useState<{
+    listing: Listing;
+    bedId: string;
+  } | null>(null);
+
+  const filteredListings = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const budget = Number(maxRate);
+    return listings.filter((item) => {
+      const matchesQuery =
+        !q ||
+        item.title.toLowerCase().includes(q) ||
+        item.location.toLowerCase().includes(q) ||
+        item.amenities.toLowerCase().includes(q);
+      const matchesPolicy = policyFilter === 'all' || item.policy === policyFilter;
+      const matchesRate = item.rate <= budget;
+      return matchesQuery && matchesPolicy && matchesRate;
+    });
+  }, [listings, maxRate, policyFilter, searchQuery]);
+
+  const computeMatch = (item: Listing) => {
+    let score = item.baseMatch;
+    item.tags.forEach((tag) => {
+      if (activePrefs.includes(tag)) score += 4;
+    });
+    return Math.min(score, 98);
+  };
+
+  return (
+    <div className="p-6 pb-24 max-w-[1280px] w-full mx-auto flex flex-col gap-6">
+      {/* Tenant Preference & Search Filter Bar */}
+      <section className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+          <label className="flex flex-col gap-1.5 md:col-span-2">
+            <span className="font-label text-[12px] font-semibold text-light-on-surface">
+              Search location or residence
+            </span>
+            <div className="relative flex items-center">
+              <Search
+                aria-hidden="true"
+                className="w-[18px] h-[18px] text-light-outline absolute left-3 pointer-events-none"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="e.g. Sampaloc, Taft, Katipunan..."
+                className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-3 py-2 text-[14px] text-light-on-surface placeholder:text-light-outline focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none"
+              />
+            </div>
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-[12px] font-semibold text-light-on-surface">
+              Room policy
+            </span>
+            <select
+              value={policyFilter}
+              onChange={(e) => setPolicyFilter(e.target.value)}
+              className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-[14px] text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none"
+            >
+              <option value="all">All policies</option>
+              <option value="Female-only">Female-only</option>
+              <option value="Male-only">Male-only</option>
+              <option value="Co-ed">Co-ed</option>
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-[12px] font-semibold text-light-on-surface">
+              Max monthly rate
+            </span>
+            <select
+              value={maxRate}
+              onChange={(e) => setMaxRate(e.target.value)}
+              className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-[14px] text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none"
+            >
+              <option value="99999">Any budget</option>
+              <option value="4000">Up to ₱4,000/mo</option>
+              <option value="4500">Up to ₱4,500/mo</option>
+              <option value="5500">Up to ₱5,500/mo</option>
+            </select>
+          </label>
+        </div>
+
+        {/* Roommate Compatibility Preferences */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-light-outline-variant">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-label text-[12px] font-semibold text-light-on-surface-variant">
+              My roommate preferences:
+            </span>
+            {PREF_OPTIONS.map((pref) => {
+              const active = activePrefs.includes(pref.id);
+              return (
+                <button
+                  key={pref.id}
+                  type="button"
+                  onClick={() => togglePref(pref.id)}
+                  aria-pressed={active}
+                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full border font-label text-[11px] font-semibold cursor-pointer transition-colors duration-150 whitespace-nowrap ${
+                    active
+                      ? 'bg-ice-tint text-deep-cobalt border-soft-azure'
+                      : 'bg-light-surface-container text-light-on-surface-variant border-light-outline-variant hover:border-royal-blue'
+                  }`}
+                >
+                  {active ? (
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : (
+                    <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  {pref.label}
+                </button>
+              );
+            })}
+          </div>
+          <span className="font-label text-[12px] font-semibold text-light-on-surface-variant tabular-nums">
+            Showing {filteredListings.length} verified listing
+            {filteredListings.length === 1 ? '' : 's'}
+          </span>
+        </div>
+      </section>
+
+      {/* Listings Grid */}
+      {filteredListings.length === 0 ? (
+        <section className="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-8 text-center flex flex-col items-center gap-3">
+          <p className="font-headline text-[20px] font-semibold text-light-on-surface">
+            No bedspaces match those filters
+          </p>
+          <p className="font-body text-[14px] text-light-on-surface-variant">
+            Increase your max monthly rate or clear the search query.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setPolicyFilter('all');
+              setMaxRate('99999');
+            }}
+            className="px-4 py-2 rounded border border-light-outline-variant text-light-primary hover:bg-ice-tint font-label text-[14px] font-semibold cursor-pointer"
+          >
+            Reset filters
+          </button>
+        </section>
+      ) : (
+        <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          {filteredListings.map((item) => {
+            const matchPct = computeMatch(item);
+            const availCount = item.beds.filter((b) => b.status === 'Available').length;
+            const selectedObj = item.beds.find(
+              (b) => b.id === item.selectedBed && b.status === 'Available'
+            );
+
+            return (
+              <article
+                key={item.id}
+                className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex flex-col justify-between h-full"
+              >
+                <div>
+                  <div className="relative h-44 bg-light-surface-container">
+                    <RoomThumbnail listing={item} />
+                    <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-ice-tint text-deep-cobalt border border-soft-azure font-label text-[11px] font-semibold tabular-nums">
+                      {matchPct}% Roommate Match
+                    </span>
+                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/95 text-light-on-surface font-label text-[11px] font-semibold border border-light-outline-variant">
+                      {item.policy}
+                    </span>
+                  </div>
+
+                  <div className="p-4 flex flex-col gap-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h2 className="font-headline text-[16px] leading-[22px] font-semibold text-light-on-surface">
+                          {item.title}
+                        </h2>
+                        <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
+                          {item.location}
+                        </p>
+                      </div>
+                      <span className="font-mono text-[13px] font-medium tabular-nums text-deep-cobalt bg-ice-tint px-2.5 py-1 rounded-full shrink-0">
+                        ₱{item.rate.toLocaleString()}/mo
+                      </span>
+                    </div>
+
+                    <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
+                      {item.amenities}
+                    </p>
+
+                    <div className="pt-2 border-t border-light-outline-variant">
+                      <span className="block font-label text-[11px] font-semibold text-light-on-surface-variant mb-2">
+                        Individual bedspaces ({availCount} available)
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {item.beds.map((bed) => {
+                          if (bed.status !== 'Available') {
+                            return (
+                              <button
+                                key={bed.id}
+                                type="button"
+                                disabled
+                                className="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-label text-[11px] font-semibold cursor-not-allowed"
+                              >
+                                {bed.label} · {bed.status}
+                              </button>
+                            );
+                          }
+                          const isSelected = item.selectedBed === bed.id;
+                          return (
+                            <button
+                              key={bed.id}
+                              type="button"
+                              onClick={() => selectListingBed(item.id, bed.id)}
+                              className={`px-2.5 py-1.5 rounded border font-label text-[11px] font-semibold cursor-pointer transition-colors duration-150 ${
+                                isSelected
+                                  ? 'border-royal-blue bg-ice-tint text-deep-cobalt'
+                                  : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-royal-blue'
+                              }`}
+                            >
+                              {bed.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <footer className="p-4 pt-3 border-t border-light-outline-variant flex items-center justify-between gap-2 bg-light-surface-container-low">
+                  <span className="font-mono text-[12px] font-medium tabular-nums text-light-on-surface-variant">
+                    Deposit: ₱{item.deposit.toLocaleString()}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!selectedObj}
+                    onClick={() => {
+                      if (selectedObj) {
+                        setActiveBooking({ listing: item, bedId: selectedObj.id });
+                      }
+                    }}
+                    className={`px-4 py-2 rounded font-label text-[14px] font-semibold transition-colors duration-150 whitespace-nowrap ${
+                      selectedObj
+                        ? 'bg-light-primary text-light-on-primary hover:bg-deep-cobalt cursor-pointer'
+                        : 'bg-light-surface-container-highest text-light-on-surface-variant cursor-not-allowed'
+                    }`}
+                  >
+                    {selectedObj ? `Reserve ${selectedObj.id}` : 'No bed selected'}
+                  </button>
+                </footer>
+              </article>
+            );
+          })}
+        </section>
+      )}
+
+      <ReservationModal
+        booking={activeBooking}
+        onClose={() => setActiveBooking(null)}
+      />
+    </div>
+  );
+}

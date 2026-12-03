@@ -1,0 +1,399 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Verification &amp; System Monitor — BedspaceLink</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5858a2cbb055cfdb===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-cobalt': '#0D47A1',
+        'royal-blue': '#1976D2',
+        'sky-blue': '#42A5F5',
+        'soft-azure': '#90CAF9',
+        'ice-tint': '#E1F5FE',
+        'light-primary': '#005DAC',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1976D2',
+        'light-on-primary-container': '#FFFDFF',
+        'light-secondary': '#00629D',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#4FAFFF',
+        'light-on-secondary-container': '#004069',
+        'light-tertiary': '#944700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#BA5B00',
+        'light-on-tertiary-container': '#FFFEFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#181C21',
+        'light-surface': '#F9F9FF',
+        'light-surface-dim': '#D8DAE2',
+        'light-surface-bright': '#F9F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3FC',
+        'light-surface-container': '#ECEDF6',
+        'light-surface-container-high': '#E6E8F0',
+        'light-surface-container-highest': '#E0E2EA',
+        'light-on-surface': '#181C21',
+        'light-surface-variant': '#DDE2F0',
+        'light-on-surface-variant': '#414752',
+        'light-outline': '#717783',
+        'light-outline-variant': '#C1C6D4',
+        'light-inverse-surface': '#2D3037',
+        'light-inverse-on-surface': '#EFF0F9',
+        'light-inverse-primary': '#A5C8FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#95F8A7',
+        'light-on-success-container': '#00210A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDBCA',
+        'light-on-warning-container': '#331200',
+        'dark-primary': '#A5C8FF',
+        'dark-on-primary': '#00315F',
+        'dark-primary-container': '#1976D2',
+        'dark-on-primary-container': '#FFFDFF',
+        'dark-secondary': '#99CBFF',
+        'dark-on-secondary': '#003355',
+        'dark-secondary-container': '#2C96E5',
+        'dark-on-secondary-container': '#001A2F',
+        'dark-tertiary': '#FFB688',
+        'dark-on-tertiary': '#512400',
+        'dark-tertiary-container': '#BA5B00',
+        'dark-on-tertiary-container': '#FFFEFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101319',
+        'dark-on-background': '#E0E2EA',
+        'dark-surface': '#101319',
+        'dark-surface-dim': '#101319',
+        'dark-surface-bright': '#363940',
+        'dark-surface-container-lowest': '#0B0E14',
+        'dark-surface-container-low': '#181C21',
+        'dark-surface-container': '#1C2026',
+        'dark-surface-container-high': '#272A30',
+        'dark-surface-container-highest': '#32353B',
+        'dark-on-surface': '#E0E2EA',
+        'dark-surface-variant': '#414752',
+        'dark-on-surface-variant': '#C1C6D4',
+        'dark-outline': '#8B919E',
+        'dark-outline-variant': '#414752',
+        'dark-inverse-surface': '#E0E2EA',
+        'dark-inverse-on-surface': '#2D3037',
+        'dark-inverse-primary': '#005FAF',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+        'dark-success': '#79DB8D',
+        'dark-on-success': '#003916',
+        'dark-success-container': '#005323',
+        'dark-on-success-container': '#95F8A7',
+        'dark-warning': '#FFB68E',
+        'dark-on-warning': '#532200',
+        'dark-warning-container': '#763300',
+        'dark-on-warning-container': '#FFDBCA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-[240px_1fr]">
+    <!-- Shared Navigation Sidebar -->
+    <aside class="min-h-screen bg-light-surface-container-low border-r border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-2 pt-1">
+          <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">king_bed</span>
+          </div>
+          <div>
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg text-deep-cobalt block leading-none">BedspaceLink</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Reservation &amp; Ops</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-1">
+          <a href="../tenant-bedspace-finder/TenantBedspaceFinder.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+            <span data-design-text-token="label-lg">Bedspace Finder</span>
+          </a>
+          <a href="../landlord-operations/LandlordOperations.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">apartment</span>
+            <span data-design-text-token="label-lg">Landlord Console</span>
+          </a>
+          <a href="../admin-verification/AdminVerification.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-ice-tint text-deep-cobalt font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">verified_user</span>
+            <span data-design-text-token="label-lg">Admin &amp; Verify</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-full bg-deep-cobalt text-light-on-primary flex items-center justify-center font-headline text-label-lg">SA</div>
+        <div class="min-w-0">
+          <p data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface truncate">System Admin</p>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant truncate">Compliance &amp; Audit</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex flex-col min-h-screen">
+      <!-- Shared Header -->
+      <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <div>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Admin Verification &amp; System Monitor</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Approve landlord registrations and audit automated SMS and Email transaction alerts.</p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" id="send-test-alert-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-sm px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:bg-ice-tint transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sms</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Send test alert</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="p-gutter-lg pb-24 max-w-[1280px] w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- System Metrics -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <article class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface-variant">Pending Verifications</span>
+            <span id="admin-pending-count" class="font-headline text-headline-md tabular-nums text-light-warning">2</span>
+            <span class="font-body text-label-md text-light-on-surface-variant">Landlord permits awaiting review</span>
+          </article>
+          <article class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface-variant">Verified Properties</span>
+            <span id="admin-verified-count" class="font-headline text-headline-md tabular-nums text-deep-cobalt">18</span>
+            <span class="font-body text-label-md text-light-on-surface-variant">Active across Metro Manila</span>
+          </article>
+          <article class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-1">
+            <span class="font-label text-label-md text-light-on-surface-variant">SMS &amp; Email Delivery</span>
+            <span class="font-headline text-headline-md tabular-nums text-light-success">99.4%</span>
+            <span class="font-body text-label-md text-light-on-surface-variant">Transaction alerts in last 24h</span>
+          </article>
+        </section>
+
+        <!-- Two-Column Operations Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-gutter-lg items-start">
+          <!-- Landlord Verification Queue -->
+          <section data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
+            <div class="p-gutter-md border-b border-light-outline-variant bg-light-surface-container-low">
+              <h2 class="font-headline text-title-lg text-light-on-surface">Landlord Verification Queue</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant">Verify business permits and government IDs before listings go live.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                  <tr>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Applicant / Property</th>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Documents</th>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant">Status</th>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-light-on-surface-variant text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="verify-tbody" class="divide-y divide-light-outline-variant">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Transaction Notification Log -->
+          <section class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
+            <div class="p-gutter-md border-b border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-2">
+              <div>
+                <h2 class="font-headline text-title-lg text-light-on-surface">SMS &amp; Email Log</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant">Live transaction dispatches</p>
+              </div>
+              <select id="channel-filter" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-2.5 py-1 text-label-md">
+                <option value="all">All</option>
+                <option value="SMS">SMS</option>
+                <option value="Email">Email</option>
+              </select>
+            </div>
+            <ul id="notif-log" class="divide-y divide-light-outline-variant">
+              <!-- Populated by JS -->
+            </ul>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-6 right-6 z-50 max-w-sm rounded-md bg-light-inverse-surface text-light-inverse-on-surface px-gutter-md py-3 shadow-lg flex items-center gap-gutter-sm">
+    <span class="material-symbols-outlined text-soft-azure text-[20px]" aria-hidden="true">verified_user</span>
+    <p id="toast-msg" class="font-body text-body-md"></p>
+  </div>
+
+  <script>
+    const applicants = [
+      { id: 'APP-104', name: 'España Student Dorms', owner: 'Elena Navarro', docs: 'Mayor Permit + Gov ID', status: 'Pending' },
+      { id: 'APP-103', name: 'Morayta Co-Living Hub', owner: 'Rafael Mendoza', docs: 'DTI Cert + Fire Safety', status: 'Pending' },
+      { id: 'APP-102', name: 'Mabini Dormitory Corp.', owner: 'Lourdes Tan', docs: 'SEC + Barangay Clearance', status: 'Verified' }
+    ];
+
+    const notifications = [
+      { channel: 'SMS', time: '2m ago', text: 'Deposit of ₱1,500 recorded for Rm 204-B2 (BSL-2026-0419).' },
+      { channel: 'Email', time: '14m ago', text: 'Monthly invoice INV-2026-0418 sent to Andrea Reyes.' },
+      { channel: 'SMS', time: '1h ago', text: 'Reminder: INV-2026-0415 balance overdue for Paolo Lim.' }
+    ];
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 4000);
+    }
+
+    function renderQueue() {
+      const pending = applicants.filter(a => a.status === 'Pending').length;
+      const verified = 17 + applicants.filter(a => a.status === 'Verified').length;
+      document.getElementById('admin-pending-count').textContent = String(pending);
+      document.getElementById('admin-verified-count').textContent = String(verified);
+
+      document.getElementById('verify-tbody').innerHTML = applicants.map(app => {
+        const badgeCls = app.status === 'Verified'
+          ? 'bg-light-success-container text-light-on-success-container'
+          : 'bg-light-warning-container text-light-on-warning-container';
+        return `
+          <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <td class="px-gutter-md py-3">
+              <span class="block font-body text-body-md font-medium text-light-on-surface">${app.name}</span>
+              <span class="block font-label text-label-sm text-light-on-surface-variant">${app.owner} • ${app.id}</span>
+            </td>
+            <td class="px-gutter-md py-3 font-body text-body-md text-light-on-surface-variant">${app.docs}</td>
+            <td class="px-gutter-md py-3">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm ${badgeCls}">${app.status}</span>
+            </td>
+            <td class="px-gutter-md py-3 text-right">
+              ${app.status === 'Pending'
+                ? `<button type="button" data-verify="${app.id}" class="px-3 py-1 rounded bg-light-primary text-light-on-primary hover:bg-deep-cobalt font-label text-label-sm cursor-pointer">Verify</button>`
+                : `<span class="font-label text-label-sm text-light-on-surface-variant">Approved</span>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderNotifs() {
+      const filter = document.getElementById('channel-filter').value;
+      const items = notifications.filter(n => filter === 'all' || n.channel === filter);
+      document.getElementById('notif-log').innerHTML = items.map(n => `
+        <li class="p-gutter-md flex items-start gap-gutter-sm">
+          <span class="px-2 py-0.5 rounded bg-ice-tint text-deep-cobalt font-mono text-mono-sm shrink-0">${n.channel}</span>
+          <div class="min-w-0">
+            <p class="font-body text-body-md text-light-on-surface">${n.text}</p>
+            <span class="font-label text-label-sm text-light-on-surface-variant">${n.time}</span>
+          </div>
+        </li>
+      `).join('');
+    }
+
+    document.getElementById('verify-tbody').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-verify]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-verify');
+      const app = applicants.find(a => a.id === id);
+      if (!app) return;
+      app.status = 'Verified';
+      notifications.unshift({
+        channel: 'Email',
+        time: 'Just now',
+        text: `Landlord account ${app.name} verified and activated.`
+      });
+      renderQueue();
+      renderNotifs();
+      showToast(`${app.name} verified. Approval email dispatched.`);
+    });
+
+    document.getElementById('send-test-alert-btn').addEventListener('click', () => {
+      notifications.unshift({
+        channel: 'SMS',
+        time: 'Just now',
+        text: 'System health check: SMS & Email gateway operational.'
+      });
+      renderNotifs();
+      showToast('Test SMS alert dispatched and logged.');
+    });
+
+    document.getElementById('channel-filter').addEventListener('change', renderNotifs);
+
+    renderQueue();
+    renderNotifs();
+  </script>
+
+
+</body></html>
