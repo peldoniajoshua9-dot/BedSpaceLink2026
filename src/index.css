@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@theme {
+  --color-deep-cobalt: #0D47A1;
+  --color-royal-blue: #1976D2;
+  --color-sky-blue: #42A5F5;
+  --color-soft-azure: #90CAF9;
+  --color-ice-tint: #E1F5FE;
+
+  --color-light-primary: #005DAC;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #1976D2;
+  --color-light-on-primary-container: #FFFDFF;
+  --color-light-secondary: #00629D;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #4FAFFF;
+  --color-light-on-secondary-container: #004069;
+
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+
+  --color-light-background: #F9F9FF;
+  --color-light-on-background: #181C21;
+  --color-light-surface: #F9F9FF;
+  --color-light-surface-dim: #D8DAE2;
+  --color-light-surface-bright: #F9F9FF;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F2F3FC;
+  --color-light-surface-container: #ECEDF6;
+  --color-light-surface-container-high: #E6E8F0;
+  --color-light-surface-container-highest: #E0E2EA;
+  --color-light-on-surface: #181C21;
+  --color-light-surface-variant: #DDE2F0;
+  --color-light-on-surface-variant: #414752;
+  --color-light-outline: #717783;
+  --color-light-outline-variant: #C1C6D4;
+  --color-light-inverse-surface: #2D3037;
+  --color-light-inverse-on-surface: #EFF0F9;
+  --color-light-inverse-primary: #A5C8FF;
+  --color-light-scrim: #000000;
+
+  --color-light-success: #006D30;
+  --color-light-on-success: #FFFFFF;
+  --color-light-success-container: #95F8A7;
+  --color-light-on-success-container: #00210A;
+  --color-light-warning: #9B4500;
+  --color-light-on-warning: #FFFFFF;
+  --color-light-warning-container: #FFDBCA;
+  --color-light-on-warning-container: #331200;
+
+  --font-display: "Red Hat Text", sans-serif;
+  --font-headline: "Red Hat Text", sans-serif;
+  --font-title: "Instrument Sans", sans-serif;
+  --font-body: "Instrument Sans", sans-serif;
+  --font-label: "Instrument Sans", sans-serif;
+  --font-mono: "Red Hat Mono", monospace;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-light-surface);
+    color: var(--color-light-on-surface);
+    font-family: var(--font-body);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

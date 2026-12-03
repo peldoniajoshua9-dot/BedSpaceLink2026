@@ -1,0 +1,90 @@
+export type ActiveScreen = 'finder' | 'landlord' | 'admin';
+
+export type BedStatus = 'Available' | 'Reserved' | 'Occupied';
+
+export type RoomPolicy = 'Female-only' | 'Male-only' | 'Co-ed';
+
+export type RoommatePref = 'quiet' | 'nonsmoking' | 'early';
+
+export interface BedSlot {
+  id: string;
+  label: string;
+  status: BedStatus;
+}
+
+export interface Listing {
+  id: string;
+  roomId?: string;
+  title: string;
+  location: string;
+  policy: RoomPolicy;
+  rate: number;
+  deposit: number;
+  image: string;
+  fallbackImage: string;
+  baseMatch: number;
+  tags: RoommatePref[];
+  amenities: string;
+  beds: BedSlot[];
+  selectedBed: string;
+}
+
+export interface MatrixBed {
+  code: string;
+  tenant: string;
+  status: BedStatus;
+}
+
+export interface RoomOccupancy {
+  id: string;
+  listingId: string;
+  name: string;
+  shortLabel: string;
+  monthlyRate: number;
+  beds: MatrixBed[];
+}
+
+export type InvoiceStatus = 'Paid' | 'Partial deposit' | 'Overdue';
+
+export interface Invoice {
+  id: string;
+  tenant: string;
+  bed: string;
+  due: string;
+  billed: number;
+  paid: number;
+  status: InvoiceStatus;
+  receiptNumber?: string;
+  channel?: string;
+}
+
+export type VerificationStatus = 'Pending' | 'Verified';
+
+export interface Applicant {
+  id: string;
+  name: string;
+  owner: string;
+  docs: string;
+  status: VerificationStatus;
+  submittedAt: string;
+  email?: string;
+}
+
+export type NotificationChannel = 'SMS' | 'Email';
+
+export interface NotificationLog {
+  id: string;
+  channel: NotificationChannel;
+  time: string;
+  text: string;
+}
+
+export interface ReceiptRecord {
+  receiptNumber: string;
+  bedLabel: string;
+  tenantName: string;
+  amount: number;
+  channel: string;
+  timestamp: string;
+  invoiceId?: string;
+}
