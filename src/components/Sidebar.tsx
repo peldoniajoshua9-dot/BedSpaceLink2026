@@ -1,6 +1,10 @@
 import { BedDouble, Building2, Search, ShieldCheck } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
+<<<<<<< HEAD
 import type { ActiveScreen } from '../types/bedspace';
+=======
+import { ActiveScreen } from '../types/bedspace';
+>>>>>>> 47a1f2caff120fe32a02604a50300a65aea43113
 
 const NAV_ITEMS: {
   id: ActiveScreen;

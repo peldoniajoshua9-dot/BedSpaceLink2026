@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Printer, X } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
+<<<<<<< HEAD
 import type { Invoice, Listing, ReceiptRecord } from '../types/bedspace';
+=======
+import { Invoice, Listing, ReceiptRecord } from '../types/bedspace';
+>>>>>>> 47a1f2caff120fe32a02604a50300a65aea43113
 
 interface ReservationModalProps {
   booking: { listing: Listing; bedId: string } | null;

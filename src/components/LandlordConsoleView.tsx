@@ -1,6 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useBedspace } from '../context/BedspaceContext';
+<<<<<<< HEAD
 import type { Invoice } from '../types/bedspace';
+=======
+import { Invoice } from '../types/bedspace';
+>>>>>>> 47a1f2caff120fe32a02604a50300a65aea43113
 import { ReceiptViewerModal, RecordPaymentModal } from './Modals';
 
 export function LandlordConsoleView() {

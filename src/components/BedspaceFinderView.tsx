@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import { BedDouble, Check, Search, Sun } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
+<<<<<<< HEAD
 import type { Listing, RoommatePref } from '../types/bedspace';
+=======
+import { Listing, RoommatePref } from '../types/bedspace';
+>>>>>>> 47a1f2caff120fe32a02604a50300a65aea43113
 import { ReservationModal } from './Modals';
 
 const PREF_OPTIONS: { id: RoommatePref; label: string }[] = [

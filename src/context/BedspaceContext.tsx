@@ -6,7 +6,11 @@ import {
   INITIAL_NOTIFICATIONS,
   INITIAL_ROOMS,
 } from '../data/initialState';
+<<<<<<< HEAD
 import type {
+=======
+import {
+>>>>>>> 47a1f2caff120fe32a02604a50300a65aea43113
   ActiveScreen,
   Applicant,
   BedStatus,
