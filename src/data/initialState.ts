@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 import type {
-=======
-import {
->>>>>>> 47a1f2caff120fe32a02604a50300a65aea43113
   Applicant,
   Invoice,
   Listing,
