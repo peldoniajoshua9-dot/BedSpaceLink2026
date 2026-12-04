@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useAuth } from './AuthContext';
 import {
   INITIAL_APPLICANTS,
   INITIAL_INVOICES,
@@ -48,7 +49,7 @@ interface BedspaceContextValue {
   }) => ReceiptRecord | null;
   cycleRoomBedStatus: (roomId: string, bedCode: string) => void;
   recordInvoicePayment: (invoiceId: string, amount: number) => ReceiptRecord | null;
-  generateMonthlyInvoice: () => Invoice;
+  generateMonthlyInvoice: () => number;
   verifyApplicant: (applicantId: string) => void;
   registerAccount: (params: {
     role: 'Tenant' | 'Landlord';
@@ -60,10 +61,33 @@ interface BedspaceContextValue {
   toast: ToastState | null;
   showToast: (message: string, tone?: 'info' | 'success') => void;
   dismissToast: () => void;
-  resetDemoData: () => void;
+  resetWorkspace: () => void;
 }
 
-const STORAGE_KEY = 'bedspacelink_state_v1';
+const STORAGE_KEY = 'bedspacelink_state_v2';
+
+/** Older versions saved sample data under this key. It is no longer read. */
+const LEGACY_STORAGE_KEYS = ['bedspacelink_state_v1'];
+
+function nextInvoiceId(existing: Invoice[]): string {
+  const prefix = `INV-${new Date().getFullYear()}-`;
+  const highest = existing.reduce((max, inv) => {
+    if (!inv.id.startsWith(prefix)) return max;
+    return Math.max(max, Number(inv.id.slice(prefix.length)) || 0);
+  }, 0);
+  return `${prefix}${String(highest + 1).padStart(4, '0')}`;
+}
+
+function newReceiptNumber(): string {
+  return `BSL-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 8999)}`;
+}
+
+/** The given day of next month, e.g. "Jan 10, 2027". */
+function dueDateNextMonth(day: number): string {
+  const now = new Date();
+  const due = new Date(now.getFullYear(), now.getMonth() + 1, day);
+  return due.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
 
 interface PersistedState {
   listings: Listing[];
@@ -76,6 +100,7 @@ interface PersistedState {
 
 function loadInitialState(): PersistedState {
   try {
+    LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedState>;
@@ -106,13 +131,15 @@ function loadInitialState(): PersistedState {
     invoices: INITIAL_INVOICES,
     applicants: INITIAL_APPLICANTS,
     notifications: INITIAL_NOTIFICATIONS,
-    receiptsCount: 14,
+    receiptsCount: 0,
   };
 }
 
 const BedspaceContext = createContext<BedspaceContextValue | undefined>(undefined);
 
 export function BedspaceProvider({ children }: { children: React.ReactNode }) {
+  const { user: authUser, approveLandlordByEmail } = useAuth();
+  const currentTenantName = authUser?.fullName ?? 'Tenant';
   const initialRef = useRef<PersistedState | null>(null);
   if (!initialRef.current) {
     initialRef.current = loadInitialState();
@@ -201,7 +228,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
       amount,
       channel,
       phone,
-      tenantName = 'Andrea Reyes',
+      tenantName = currentTenantName,
     }: {
       listingId: string;
       bedId: string;
@@ -213,8 +240,9 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
       const targetListing = listings.find((l) => l.id === listingId);
       if (!targetListing) return null;
 
-      const receiptNumber = `BSL-2026-${Math.floor(1000 + Math.random() * 8999)}`;
-      const shortRoom = targetListing.title.replace('Sampaloc ', '').replace('Taft Ave ', '').replace('Katipunan ', '');
+      const receiptNumber = newReceiptNumber();
+      const shortRoom =
+        rooms.find((r) => r.listingId === listingId)?.shortLabel ?? targetListing.title;
       const bedLabel = `${targetListing.title} (${bedId})`;
 
       setListings((prev) =>
@@ -244,13 +272,13 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         })
       );
 
-      const nextInvId = `INV-2026-0${419 + invoices.length}`;
+      const nextInvId = nextInvoiceId(invoices);
       const isPaidInFull = amount >= targetListing.rate;
       const newInvoice: Invoice = {
         id: nextInvId,
         tenant: tenantName,
         bed: `${shortRoom}-${bedId}`,
-        due: 'Dec 10, 2026',
+        due: dueDateNextMonth(10),
         billed: targetListing.rate,
         paid: Math.min(targetListing.rate, amount),
         status: isPaidInFull ? 'Paid' : 'Partial deposit',
@@ -276,7 +304,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         invoiceId: nextInvId,
       };
     },
-    [invoices.length, listings, pushNotification, showToast]
+    [invoices, listings, rooms, currentTenantName, pushNotification, showToast]
   );
 
   const cycleRoomBedStatus = useCallback(
@@ -338,7 +366,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
 
       const newPaid = Math.min(target.billed, target.paid + amount);
       const newStatus = newPaid >= target.billed ? 'Paid' : 'Partial deposit';
-      const receiptNumber = `BSL-2026-${Math.floor(1000 + Math.random() * 8999)}`;
+      const receiptNumber = newReceiptNumber();
 
       setInvoices((prev) =>
         prev.map((inv) =>
@@ -376,23 +404,47 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
     [invoices, pushNotification, showToast]
   );
 
-  const generateMonthlyInvoice = useCallback(() => {
-    const nextNum = 419 + invoices.length;
-    const newInv: Invoice = {
-      id: `INV-2026-0${nextNum}`,
-      tenant: 'Joy Villanueva',
-      bed: 'Rm 204-B3',
-      due: 'Jan 1, 2027',
-      billed: 4200,
-      paid: 0,
-      status: 'Partial deposit',
-      channel: 'GCash',
-    };
-    setInvoices((prev) => [newInv, ...prev]);
-    pushNotification('Email', `Monthly invoice ${newInv.id} sent to ${newInv.tenant}.`);
-    showToast(`Generated ${newInv.id} and sent SMS/Email billing notice.`, 'success');
-    return newInv;
-  }, [invoices.length, pushNotification, showToast]);
+  const generateMonthlyInvoice = useCallback((): number => {
+    const due = dueDateNextMonth(1);
+    const created: Invoice[] = [];
+    let working = invoices;
+
+    rooms.forEach((room) => {
+      room.beds.forEach((bed) => {
+        if (bed.status !== 'Occupied') return;
+        const bedLabel = `${room.shortLabel}-${bed.code}`;
+        const alreadyBilled = working.some((inv) => inv.bed === bedLabel && inv.due === due);
+        if (alreadyBilled) return;
+        const invoice: Invoice = {
+          id: nextInvoiceId(working),
+          tenant: bed.tenant,
+          bed: bedLabel,
+          due,
+          billed: room.monthlyRate,
+          paid: 0,
+          status: 'Unpaid',
+        };
+        created.push(invoice);
+        working = [invoice, ...working];
+      });
+    });
+
+    if (created.length === 0) {
+      showToast('No new invoices to generate. Occupied bedspaces are already billed, or none are occupied yet.');
+      return 0;
+    }
+
+    setInvoices(working);
+    pushNotification(
+      'Email',
+      `${created.length} monthly invoice${created.length === 1 ? '' : 's'} generated for ${due}.`
+    );
+    showToast(
+      `Generated ${created.length} monthly invoice${created.length === 1 ? '' : 's'} due ${due}.`,
+      'success'
+    );
+    return created.length;
+  }, [invoices, rooms, pushNotification, showToast]);
 
   const verifyApplicant = useCallback(
     (applicantId: string) => {
@@ -402,10 +454,12 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
       setApplicants((prev) =>
         prev.map((app) => (app.id === applicantId ? { ...app, status: 'Verified' } : app))
       );
+      // Let this landlord sign in now that the application is approved.
+      if (target.email) approveLandlordByEmail(target.email);
       pushNotification('Email', `Landlord account ${target.name} verified and activated.`);
       showToast(`${target.name} verified. Approval email dispatched.`, 'success');
     },
-    [applicants, pushNotification, showToast]
+    [applicants, approveLandlordByEmail, pushNotification, showToast]
   );
 
   const registerAccount = useCallback(
@@ -450,13 +504,13 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
     showToast('Test SMS alert dispatched and logged.');
   }, [pushNotification, showToast]);
 
-  const resetDemoData = useCallback(() => {
+  const resetWorkspace = useCallback(() => {
     setListings(INITIAL_LISTINGS);
     setRooms(INITIAL_ROOMS);
     setInvoices(INITIAL_INVOICES);
     setApplicants(INITIAL_APPLICANTS);
     setNotifications(INITIAL_NOTIFICATIONS);
-    setReceiptsCount(14);
+    setReceiptsCount(0);
     setHasUnreadNotifications(true);
     setActivePrefs(['quiet', 'nonsmoking']);
     try {
@@ -464,7 +518,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore
     }
-    showToast('Workspace restored to initial sample state.');
+    showToast('Workspace cleared.');
   }, [showToast]);
 
   return (
@@ -493,7 +547,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         toast,
         showToast,
         dismissToast,
-        resetDemoData,
+        resetWorkspace,
       }}
     >
       {children}

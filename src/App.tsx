@@ -3,44 +3,78 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { AdminVerifyView } from './components/AdminVerifyView';
 import { BedspaceFinderView } from './components/BedspaceFinderView';
 import { Header } from './components/Header';
 import { LandlordConsoleView } from './components/LandlordConsoleView';
-import { RegisterModal } from './components/Modals';
+import { LoginView } from './components/LoginView';
 import { Sidebar } from './components/Sidebar';
 import { Toast } from './components/Toast';
+import { AuthProvider, ROLE_SCREENS, useAuth } from './context/AuthContext';
+import type { AuthUser } from './context/AuthContext';
 import { BedspaceProvider, useBedspace } from './context/BedspaceContext';
 
-function AppShell() {
-  const { activeScreen } = useBedspace();
-  const [registerOpen, setRegisterOpen] = useState(false);
+function AppShell({ user }: { user: AuthUser }) {
+  const { activeScreen, setActiveScreen } = useBedspace();
+  const allowedScreens = ROLE_SCREENS[user.role];
+
+  // Land on the right screen for this role whenever someone signs in.
+  useEffect(() => {
+    setActiveScreen(ROLE_SCREENS[user.role][0]);
+  }, [user.id, user.role, setActiveScreen]);
+
+  // Never stay on a screen this role is not allowed to open.
+  useEffect(() => {
+    if (!allowedScreens.includes(activeScreen)) {
+      setActiveScreen(allowedScreens[0]);
+    }
+  }, [activeScreen, allowedScreens, setActiveScreen]);
+
+  const canView = allowedScreens.includes(activeScreen);
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[240px_1fr] bg-light-surface text-light-on-surface">
       <Sidebar />
 
       <div className="flex flex-col min-h-screen min-w-0">
-        <Header onOpenRegister={() => setRegisterOpen(true)} />
+        <Header />
 
         <main className="flex-1">
-          {activeScreen === 'finder' && <BedspaceFinderView />}
-          {activeScreen === 'landlord' && <LandlordConsoleView />}
-          {activeScreen === 'admin' && <AdminVerifyView />}
+          {canView && activeScreen === 'finder' && <BedspaceFinderView />}
+          {canView && activeScreen === 'landlord' && <LandlordConsoleView />}
+          {canView && activeScreen === 'admin' && <AdminVerifyView />}
         </main>
       </div>
-
-      <RegisterModal open={registerOpen} onClose={() => setRegisterOpen(false)} />
-      <Toast />
     </div>
+  );
+}
+
+function Root() {
+  const { user, ready } = useAuth();
+
+  if (!ready) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-light-surface text-light-on-surface-variant font-body text-[14px]">
+        Loading…
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {user ? <AppShell user={user} /> : <LoginView />}
+      <Toast />
+    </>
   );
 }
 
 export default function App() {
   return (
-    <BedspaceProvider>
-      <AppShell />
-    </BedspaceProvider>
+    <AuthProvider>
+      <BedspaceProvider>
+        <Root />
+      </BedspaceProvider>
+    </AuthProvider>
   );
 }

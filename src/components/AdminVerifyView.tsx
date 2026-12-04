@@ -11,7 +11,7 @@ export function AdminVerifyView() {
   );
 
   const verifiedCount = useMemo(
-    () => 17 + applicants.filter((a) => a.status === 'Verified').length,
+    () => applicants.filter((a) => a.status === 'Verified').length,
     [applicants]
   );
 
@@ -44,19 +44,19 @@ export function AdminVerifyView() {
             {verifiedCount}
           </span>
           <span className="font-body text-[12px] text-light-on-surface-variant">
-            Active across Metro Manila
+            Verified landlord applications
           </span>
         </article>
 
         <article className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-1">
           <span className="font-label text-[12px] font-semibold text-light-on-surface-variant">
-            SMS &amp; Email Delivery
+            SMS &amp; Email Alerts
           </span>
           <span className="font-headline text-[24px] leading-[30px] font-semibold tabular-nums text-light-success">
-            99.4%
+            {notifications.length}
           </span>
           <span className="font-body text-[12px] text-light-on-surface-variant">
-            Transaction alerts in last 24h
+            Dispatches recorded in the log
           </span>
         </article>
       </section>
@@ -105,6 +105,16 @@ export function AdminVerifyView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant">
+                {applicants.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-4 py-8 text-center font-body text-[14px] text-light-on-surface-variant"
+                    >
+                      No landlord applications yet.
+                    </td>
+                  </tr>
+                )}
                 {applicants.map((app) => {
                   const badgeClass =
                     app.status === 'Verified'

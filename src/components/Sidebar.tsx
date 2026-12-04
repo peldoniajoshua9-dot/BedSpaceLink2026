@@ -1,4 +1,6 @@
-import { BedDouble, Building2, Search, ShieldCheck } from 'lucide-react';
+import { BedDouble, Building2, LogOut, Search, ShieldCheck } from 'lucide-react';
+import { ROLE_SCREENS, useAuth } from '../context/AuthContext';
+import type { Role } from '../context/AuthContext';
 import { useBedspace } from '../context/BedspaceContext';
 import type { ActiveScreen } from '../types/bedspace';
 
@@ -12,33 +14,35 @@ const NAV_ITEMS: {
   { id: 'admin', label: 'Admin & Verify', Icon: ShieldCheck },
 ];
 
-const PROFILE_BY_SCREEN: Record<
-  ActiveScreen,
-  { initials: string; name: string; role: string; avatarClass: string }
-> = {
-  finder: {
-    initials: 'AR',
-    name: 'Andrea Reyes',
-    role: 'Verified Tenant',
-    avatarClass: 'bg-ice-tint text-deep-cobalt',
-  },
-  landlord: {
-    initials: 'MD',
-    name: 'Mabini Dormitory',
-    role: 'Verified Landlord',
-    avatarClass: 'bg-ice-tint text-deep-cobalt',
-  },
-  admin: {
-    initials: 'SA',
-    name: 'System Admin',
-    role: 'Compliance & Audit',
-    avatarClass: 'bg-deep-cobalt text-light-on-primary',
-  },
+const ROLE_DESCRIPTION: Record<Role, string> = {
+  tenant: 'Tenant',
+  landlord: 'Verified Landlord',
+  admin: 'Compliance & Audit',
 };
+
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  const first = parts[0][0] ?? '';
+  const last = parts.length > 1 ? parts[parts.length - 1][0] ?? '' : '';
+  return (first + last).toUpperCase();
+}
 
 export function Sidebar() {
   const { activeScreen, setActiveScreen, applicants } = useBedspace();
-  const profile = PROFILE_BY_SCREEN[activeScreen];
+  const { user, logout } = useAuth();
+  if (!user) return null;
+
+  const navItems = NAV_ITEMS.filter(({ id }) => ROLE_SCREENS[user.role].includes(id));
+  const profile = {
+    initials: getInitials(user.fullName),
+    name: user.fullName,
+    role: ROLE_DESCRIPTION[user.role],
+    avatarClass:
+      user.role === 'admin'
+        ? 'bg-deep-cobalt text-light-on-primary'
+        : 'bg-ice-tint text-deep-cobalt',
+  };
   const pendingVerifyCount = applicants.filter((a) => a.status === 'Pending').length;
 
   return (
@@ -61,7 +65,7 @@ export function Sidebar() {
           </div>
 
           <nav aria-label="Primary navigation" className="flex flex-col gap-1">
-            {NAV_ITEMS.map(({ id, label, Icon }) => {
+            {navItems.map(({ id, label, Icon }) => {
               const isActive = activeScreen === id;
               return (
                 <button
@@ -90,20 +94,30 @@ export function Sidebar() {
           </nav>
         </div>
 
-        <div className="p-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-2.5">
-          <div
-            className={`w-9 h-9 rounded-full flex items-center justify-center font-headline text-[14px] font-semibold shrink-0 ${profile.avatarClass}`}
+        <div className="flex flex-col gap-2">
+          <div className="p-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-2.5">
+            <div
+              className={`w-9 h-9 rounded-full flex items-center justify-center font-headline text-[14px] font-semibold shrink-0 ${profile.avatarClass}`}
+            >
+              {profile.initials}
+            </div>
+            <div className="min-w-0">
+              <p className="font-label text-[14px] font-semibold text-light-on-surface truncate">
+                {profile.name}
+              </p>
+              <p className="font-label text-[11px] font-semibold text-light-on-surface-variant truncate">
+                {profile.role}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-ice-tint hover:text-light-primary font-label text-[14px] font-semibold transition-colors duration-150 cursor-pointer"
           >
-            {profile.initials}
-          </div>
-          <div className="min-w-0">
-            <p className="font-label text-[14px] font-semibold text-light-on-surface truncate">
-              {profile.name}
-            </p>
-            <p className="font-label text-[11px] font-semibold text-light-on-surface-variant truncate">
-              {profile.role}
-            </p>
-          </div>
+            <LogOut className="w-[18px] h-[18px]" aria-hidden="true" />
+            Sign out
+          </button>
         </div>
       </aside>
 
@@ -118,7 +132,7 @@ export function Sidebar() {
           </span>
         </div>
         <nav aria-label="Mobile navigation" className="flex items-center gap-1 overflow-x-auto">
-          {NAV_ITEMS.map(({ id, label }) => {
+          {navItems.map(({ id, label }) => {
             const isActive = activeScreen === id;
             return (
               <button
@@ -137,6 +151,14 @@ export function Sidebar() {
             );
           })}
         </nav>
+        <button
+          type="button"
+          onClick={logout}
+          aria-label="Sign out"
+          className="p-2 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-primary shrink-0 cursor-pointer"
+        >
+          <LogOut className="w-[18px] h-[18px]" aria-hidden="true" />
+        </button>
       </div>
     </>
   );

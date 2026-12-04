@@ -86,7 +86,7 @@ export function BedspaceFinderView() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="e.g. Sampaloc, Taft, Katipunan..."
+                placeholder="Search by name, location or amenity"
                 className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-3 py-2 text-[14px] text-light-on-surface placeholder:text-light-outline focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none"
               />
             </div>
@@ -163,7 +163,16 @@ export function BedspaceFinderView() {
       </section>
 
       {/* Listings Grid */}
-      {filteredListings.length === 0 ? (
+      {listings.length === 0 ? (
+        <section className="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-8 text-center flex flex-col items-center gap-3">
+          <p className="font-headline text-[20px] font-semibold text-light-on-surface">
+            No bedspaces listed yet
+          </p>
+          <p className="font-body text-[14px] text-light-on-surface-variant">
+            Verified landlords' listings will appear here as soon as they are published.
+          </p>
+        </section>
+      ) : filteredListings.length === 0 ? (
         <section className="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-8 text-center flex flex-col items-center gap-3">
           <p className="font-headline text-[20px] font-semibold text-light-on-surface">
             No bedspaces match those filters

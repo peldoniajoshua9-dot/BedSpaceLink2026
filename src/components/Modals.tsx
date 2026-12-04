@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Printer, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Invoice, Listing, ReceiptRecord } from '../types/bedspace';
 
@@ -10,18 +11,21 @@ interface ReservationModalProps {
 
 export function ReservationModal({ booking, onClose }: ReservationModalProps) {
   const { reserveBedspace } = useBedspace();
-  const [depositAmount, setDepositAmount] = useState('1500');
+  const { user } = useAuth();
+  const accountMobile = user?.mobile ?? '';
+  const [depositAmount, setDepositAmount] = useState('');
   const [channel, setChannel] = useState('GCash');
-  const [phone, setPhone] = useState('+63 917 555 0148');
+  const [phone, setPhone] = useState(accountMobile);
   const [receipt, setReceipt] = useState<ReceiptRecord | null>(null);
 
   useEffect(() => {
     if (booking) {
       setDepositAmount(String(booking.listing.deposit));
       setChannel('GCash');
+      setPhone(accountMobile);
       setReceipt(null);
     }
-  }, [booking]);
+  }, [booking, accountMobile]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -352,7 +356,7 @@ export function RegisterModal({ open, onClose }: RegisterModalProps) {
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Marco Villanueva"
+              placeholder="Your full name"
               className="w-full rounded border border-light-outline-variant px-3 py-2 text-[14px] focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none"
             />
           </label>
@@ -556,7 +560,7 @@ export function ReceiptViewerModal({ invoice, onClose }: ReceiptViewerModalProps
               Receipt No.
             </span>
             <span className="font-mono text-[13px] font-medium text-deep-cobalt">
-              {invoice.receiptNumber || 'BSL-2026-0412'}
+              {invoice.receiptNumber || '—'}
             </span>
           </div>
           <div className="flex justify-between">

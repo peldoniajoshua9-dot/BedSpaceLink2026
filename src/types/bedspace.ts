@@ -44,7 +44,7 @@ export interface RoomOccupancy {
   beds: MatrixBed[];
 }
 
-export type InvoiceStatus = 'Paid' | 'Partial deposit' | 'Overdue';
+export type InvoiceStatus = 'Paid' | 'Partial deposit' | 'Unpaid' | 'Overdue';
 
 export interface Invoice {
   id: string;

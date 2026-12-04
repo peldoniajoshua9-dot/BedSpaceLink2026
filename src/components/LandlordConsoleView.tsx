@@ -122,6 +122,17 @@ export function LandlordConsoleView() {
           </div>
         </div>
 
+        {rooms.length === 0 && (
+          <div className="rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-low p-8 text-center">
+            <p className="font-headline text-[16px] font-semibold text-light-on-surface">
+              No rooms yet
+            </p>
+            <p className="font-body text-[14px] text-light-on-surface-variant mt-1">
+              Your rooms and bedspaces will appear here once they are added to the system.
+            </p>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {rooms.map((room) => (
             <div
@@ -191,6 +202,7 @@ export function LandlordConsoleView() {
               <option value="all">All statuses</option>
               <option value="Paid">Paid</option>
               <option value="Partial deposit">Partial deposit</option>
+              <option value="Unpaid">Unpaid</option>
               <option value="Overdue">Overdue</option>
             </select>
           </div>
@@ -245,7 +257,9 @@ export function LandlordConsoleView() {
                     colSpan={6}
                     className="px-4 py-8 text-center font-body text-[14px] text-light-on-surface-variant"
                   >
-                    No invoices match the current filter.
+                    {invoices.length === 0
+                      ? 'No invoices yet. They appear here when tenants reserve a bedspace or you generate monthly invoices.'
+                      : 'No invoices match the current filter.'}
                   </td>
                 </tr>
               ) : (
@@ -255,7 +269,9 @@ export function LandlordConsoleView() {
                       ? 'bg-light-success-container text-light-on-success-container'
                       : inv.status === 'Partial deposit'
                         ? 'bg-light-warning-container text-light-on-warning-container'
-                        : 'bg-light-error-container text-light-on-error-container';
+                        : inv.status === 'Unpaid'
+                          ? 'bg-light-surface-container-high text-light-on-surface-variant'
+                          : 'bg-light-error-container text-light-on-error-container';
 
                   return (
                     <tr

@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, MessageSquare, Receipt, UserPlus } from 'lucide-react';
+import { Bell, MessageSquare, Receipt } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
-
-interface HeaderProps {
-  onOpenRegister: () => void;
-}
 
 const HEADER_COPY = {
   finder: {
@@ -24,7 +20,7 @@ const HEADER_COPY = {
   },
 };
 
-export function Header({ onOpenRegister }: HeaderProps) {
+export function Header() {
   const {
     activeScreen,
     setActiveScreen,
@@ -122,17 +118,6 @@ export function Header({ onOpenRegister }: HeaderProps) {
               </div>
             )}
           </div>
-        )}
-
-        {activeScreen === 'finder' && (
-          <button
-            type="button"
-            onClick={onOpenRegister}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:bg-ice-tint transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <UserPlus className="w-[18px] h-[18px]" aria-hidden="true" />
-            <span className="font-label text-[14px] font-semibold">Register account</span>
-          </button>
         )}
 
         {activeScreen === 'landlord' && (
