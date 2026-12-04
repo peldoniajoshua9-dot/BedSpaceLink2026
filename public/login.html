@@ -1,1 +1,764 @@
 
+<!DOCTYPE html><html lang="en"><head>
+2
+  <meta charset="UTF-8">
+3
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+4
+  <title>Sign in — BedspaceLink</title>
+5
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+6
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+7
+globalThis.tailwind = globalThis.tailwind || {};
+8
+globalThis.tailwind.config = {
+9
+  darkMode: 'class',
+10
+  theme: {
+11
+    extend: {
+12
+      colors: {
+13
+        'deep-cobalt': '#0D47A1',
+14
+        'royal-blue': '#1976D2',
+15
+        'sky-blue': '#42A5F5',
+16
+        'soft-azure': '#90CAF9',
+17
+        'ice-tint': '#E1F5FE',
+18
+        'light-primary': '#005DAC',
+19
+        'light-on-primary': '#FFFFFF',
+20
+        'light-primary-container': '#1976D2',
+21
+        'light-on-primary-container': '#FFFDFF',
+22
+        'light-secondary': '#00629D',
+23
+        'light-on-secondary': '#FFFFFF',
+24
+        'light-secondary-container': '#4FAFFF',
+25
+        'light-on-secondary-container': '#004069',
+26
+        'light-tertiary': '#944700',
+27
+        'light-on-tertiary': '#FFFFFF',
+28
+        'light-tertiary-container': '#BA5B00',
+29
+        'light-on-tertiary-container': '#FFFEFF',
+30
+        'light-error': '#BA1A1A',
+31
+        'light-on-error': '#FFFFFF',
+32
+        'light-error-container': '#FFDAD6',
+33
+        'light-on-error-container': '#93000A',
+34
+        'light-background': '#F9F9FF',
+35
+        'light-on-background': '#181C21',
+36
+        'light-surface': '#F9F9FF',
+37
+        'light-surface-dim': '#D8DAE2',
+38
+        'light-surface-bright': '#F9F9FF',
+39
+        'light-surface-container-lowest': '#FFFFFF',
+40
+        'light-surface-container-low': '#F2F3FC',
+41
+        'light-surface-container': '#ECEDF6',
+42
+        'light-surface-container-high': '#E6E8F0',
+43
+        'light-surface-container-highest': '#E0E2EA',
+44
+        'light-on-surface': '#181C21',
+45
+        'light-surface-variant': '#DDE2F0',
+46
+        'light-on-surface-variant': '#414752',
+47
+        'light-outline': '#717783',
+48
+        'light-outline-variant': '#C1C6D4',
+49
+        'light-inverse-surface': '#2D3037',
+50
+        'light-inverse-on-surface': '#EFF0F9',
+51
+        'light-inverse-primary': '#A5C8FF',
+52
+        'light-shadow': '#000000',
+53
+        'light-scrim': '#000000',
+54
+        'light-success': '#006D30',
+55
+        'light-on-success': '#FFFFFF',
+56
+        'light-success-container': '#95F8A7',
+57
+        'light-on-success-container': '#00210A',
+58
+        'light-warning': '#9B4500',
+59
+        'light-on-warning': '#FFFFFF',
+60
+        'light-warning-container': '#FFDBCA',
+61
+        'light-on-warning-container': '#331200',
+62
+        'dark-primary': '#A5C8FF',
+63
+        'dark-on-primary': '#00315F',
+64
+        'dark-primary-container': '#1976D2',
+65
+        'dark-on-primary-container': '#FFFDFF',
+66
+        'dark-secondary': '#99CBFF',
+67
+        'dark-on-secondary': '#003355',
+68
+        'dark-secondary-container': '#2C96E5',
+69
+        'dark-on-secondary-container': '#001A2F',
+70
+        'dark-tertiary': '#FFB688',
+71
+        'dark-on-tertiary': '#512400',
+72
+        'dark-tertiary-container': '#BA5B00',
+73
+        'dark-on-tertiary-container': '#FFFEFF',
+74
+        'dark-error': '#FFB4AB',
+75
+        'dark-on-error': '#690005',
+76
+        'dark-error-container': '#93000A',
+77
+        'dark-on-error-container': '#FFDAD6',
+78
+        'dark-background': '#101319',
+79
+        'dark-on-background': '#E0E2EA',
+80
+        'dark-surface': '#101319',
+81
+        'dark-surface-dim': '#101319',
+82
+        'dark-surface-bright': '#363940',
+83
+        'dark-surface-container-lowest': '#0B0E14',
+84
+        'dark-surface-container-low': '#181C21',
+85
+        'dark-surface-container': '#1C2026',
+86
+        'dark-surface-container-high': '#272A30',
+87
+        'dark-surface-container-highest': '#32353B',
+88
+        'dark-on-surface': '#E0E2EA',
+89
+        'dark-surface-variant': '#414752',
+90
+        'dark-on-surface-variant': '#C1C6D4',
+91
+        'dark-outline': '#8B919E',
+92
+        'dark-outline-variant': '#414752',
+93
+        'dark-inverse-surface': '#E0E2EA',
+94
+        'dark-inverse-on-surface': '#2D3037',
+95
+        'dark-inverse-primary': '#005FAF',
+96
+        'dark-shadow': '#000000',
+97
+        'dark-scrim': '#000000',
+98
+        'dark-success': '#79DB8D',
+99
+        'dark-on-success': '#003916',
+100
+        'dark-success-container': '#005323',
+101
+        'dark-on-success-container': '#95F8A7',
+102
+        'dark-warning': '#FFB68E',
+103
+        'dark-on-warning': '#532200',
+104
+        'dark-warning-container': '#763300',
+105
+        'dark-on-warning-container': '#FFDBCA',
+106
+      },
+107
+      borderRadius: {
+108
+        'sm': '4px',
+109
+        'DEFAULT': '8px',
+110
+        'md': '12px',
+111
+        'lg': '16px',
+112
+        'xl': '24px',
+113
+        'full': '9999px',
+114
+      },
+115
+      spacing: {
+116
+        'gutter-xs': '4px',
+117
+        'gutter-sm': '8px',
+118
+        'gutter-md': '16px',
+119
+        'gutter-lg': '24px',
+120
+        'gutter-xl': '32px',
+121
+        'section': '48px',
+122
+        'page-margin': '24px',
+123
+      },
+124
+      fontFamily: {
+125
+        'display': ['"Red Hat Text"', 'sans-serif'],
+126
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+127
+        'title': ['"Instrument Sans"', 'sans-serif'],
+128
+        'body': ['"Instrument Sans"', 'sans-serif'],
+129
+        'label': ['"Instrument Sans"', 'sans-serif'],
+130
+        'mono': ['"Red Hat Mono"', 'monospace'],
+131
+      },
+132
+      fontSize: {
+133
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+134
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+135
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '600' }],
+136
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+137
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+138
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+139
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+140
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+141
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+142
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+143
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+144
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+145
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+146
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+147
+      },
+148
+      transitionDuration: {
+149
+        'state-change': '120ms',
+150
+        'surface-enter': '240ms',
+151
+        'surface-exit': '160ms',
+152
+      },
+153
+      transitionDelay: {
+154
+        'state-change': '0ms',
+155
+        'surface-enter': '0ms',
+156
+        'surface-exit': '0ms',
+157
+      },
+158
+      transitionTimingFunction: {
+159
+        'state-change': 'ease-out',
+160
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+161
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+162
+      },
+163
+    },
+164
+  },
+165
+};
+166
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+167
+</script>
+168
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@500;600;700&amp;display=swap" rel="stylesheet">
+169
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+170
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+171
+</head>
+172
+<body class="bg-light-surface text-light-on-surface font-body">
+173
+  <main class="min-h-screen flex flex-col items-center justify-center p-gutter-lg pb-24" data-stitch-vh="min-h-screen===min-h-screen">
+174
+    <!-- Brand Header -->
+175
+    <div class="flex items-center gap-gutter-sm mb-gutter-lg">
+176
+      <div class="w-10 h-10 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+177
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">king_bed</span>
+178
+      </div>
+179
+      <div>
+180
+        <span data-design-text-token="title-lg" class="font-headline text-title-lg text-deep-cobalt block leading-none">BedspaceLink</span>
+181
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Secure Reservation &amp; Data Management</span>
+182
+      </div>
+183
+    </div>
+184
+
+185
+    <!-- Centered Auth Card -->
+186
+    <section class="w-full max-w-[440px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+187
+      <!-- Mode Tabs (Sign in / Register) -->
+188
+      <div class="grid grid-cols-2 gap-1 p-1 rounded bg-light-surface-container-low border border-light-outline-variant" role="tablist" aria-label="Authentication mode">
+189
+        <button type="button" id="tab-signin" role="tab" aria-selected="true" class="py-2 rounded bg-light-surface-container-lowest text-deep-cobalt font-label text-label-lg border border-light-outline-variant cursor-pointer transition-colors duration-state-change">Sign in</button>
+190
+        <button type="button" id="tab-register" role="tab" aria-selected="false" class="py-2 rounded text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg cursor-pointer transition-colors duration-state-change">Create account</button>
+191
+      </div>
+192
+
+193
+      <!-- Sign In Panel -->
+194
+      <div id="panel-signin" class="flex flex-col gap-gutter-md">
+195
+        <div>
+196
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Sign in to your account</h1>
+197
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant mt-1">Choose your portal role and enter your credentials.</p>
+198
+        </div>
+199
+
+200
+        <form id="signin-form" class="flex flex-col gap-gutter-md">
+201
+          <!-- Role Selector -->
+202
+          <div class="flex flex-col gap-1.5">
+203
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Account role</span>
+204
+            <div class="grid grid-cols-3 gap-gutter-sm">
+205
+              <button type="button" data-role="tenant" class="role-btn py-2 px-2 rounded border border-royal-blue bg-ice-tint text-deep-cobalt font-label text-label-md cursor-pointer transition-colors duration-state-change">Tenant</button>
+206
+              <button type="button" data-role="landlord" class="role-btn py-2 px-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-royal-blue font-label text-label-md cursor-pointer transition-colors duration-state-change">Landlord</button>
+207
+              <button type="button" data-role="admin" class="role-btn py-2 px-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-royal-blue font-label text-label-md cursor-pointer transition-colors duration-state-change">Admin</button>
+208
+            </div>
+209
+          </div>
+210
+
+211
+          <!-- Email Input -->
+212
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-1.5">
+213
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Email address</span>
+214
+            <div class="relative flex items-center">
+215
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none">mail</span>
+216
+              <input id="signin-email" type="email" required placeholder="you@bedspacelink.ph" inputmode="email" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-3 py-2.5 text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none">
+217
+            </div>
+218
+          </label>
+219
+
+220
+          <!-- Password Input with Reveal -->
+221
+          <div class="flex flex-col gap-1.5">
+222
+            <div class="flex items-center justify-between">
+223
+              <label for="signin-password" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Password</label>
+224
+              <button type="button" id="forgot-btn" class="font-label text-label-md text-light-primary hover:underline cursor-pointer">Forgot password?</button>
+225
+            </div>
+226
+            <div class="relative flex items-center">
+227
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none">lock</span>
+228
+              <input id="signin-password" type="password" required autocomplete="current-password" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-10 py-2.5 text-body-md text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none">
+229
+              <button type="button" id="toggle-pw-btn" aria-label="Show password" class="absolute right-2.5 p-1 text-light-on-surface-variant hover:text-light-primary cursor-pointer">
+230
+                <span id="toggle-pw-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+231
+              </button>
+232
+            </div>
+233
+          </div>
+234
+
+235
+          <!-- Remember & SMS 2FA Note -->
+236
+          <label class="flex items-center gap-gutter-sm cursor-pointer">
+237
+            <input type="checkbox" checked class="rounded border-light-outline text-royal-blue focus:ring-royal-blue">
+238
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Keep me signed in on this device</span>
+239
+          </label>
+240
+
+241
+          <button type="submit" id="signin-submit-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-deep-cobalt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-blue focus-visible:ring-offset-2 font-label text-label-lg cursor-pointer transition-colors duration-state-change">
+242
+            <span data-design-text-token="label-lg">Sign in as Tenant</span>
+243
+          </button>
+244
+        </form>
+245
+      </div>
+246
+
+247
+      <!-- Create Account Panel -->
+248
+      <div id="panel-register" class="hidden flex-col gap-gutter-md">
+249
+        <div>
+250
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Create an account</h1>
+251
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant mt-1">Register as a tenant or landlord to get started.</p>
+252
+        </div>
+253
+
+254
+        <form id="register-form" class="flex flex-col gap-gutter-md">
+255
+          <div class="grid grid-cols-2 gap-gutter-sm">
+256
+            <label class="flex items-center gap-2 p-2.5 rounded border border-royal-blue bg-ice-tint cursor-pointer">
+257
+              <input type="radio" name="reg-role" value="Tenant" checked class="text-royal-blue focus:ring-royal-blue">
+258
+              <span class="font-label text-label-md text-deep-cobalt">Tenant</span>
+259
+            </label>
+260
+            <label class="flex items-center gap-2 p-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest cursor-pointer">
+261
+              <input type="radio" name="reg-role" value="Landlord" class="text-royal-blue focus:ring-royal-blue">
+262
+              <span class="font-label text-label-md text-light-on-surface">Landlord</span>
+263
+            </label>
+264
+          </div>
+265
+
+266
+          <label class="flex flex-col gap-1.5">
+267
+            <span class="font-label text-label-md text-light-on-surface">Full name</span>
+268
+            <input type="text" required placeholder="e.g. Marco Villanueva" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 text-body-md text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none">
+269
+          </label>
+270
+
+271
+          <label class="flex flex-col gap-1.5">
+272
+            <span class="font-label text-label-md text-light-on-surface">Email address</span>
+273
+            <input type="email" required placeholder="marco@example.ph" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 text-body-md text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none">
+274
+          </label>
+275
+
+276
+          <label class="flex flex-col gap-1.5">
+277
+            <span class="font-label text-label-md text-light-on-surface">Mobile number (for SMS verification)</span>
+278
+            <input type="tel" required placeholder="+63 917 555 0192" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-mono text-mono-md text-light-on-surface focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none">
+279
+          </label>
+280
+
+281
+          <button type="submit" class="w-full py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-deep-cobalt font-label text-label-lg cursor-pointer transition-colors duration-state-change">Create account &amp; send SMS code</button>
+282
+        </form>
+283
+      </div>
+284
+
+285
+      <!-- Trust Footer inside Card -->
+286
+      <div class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between gap-2 text-light-on-surface-variant">
+287
+        <span class="inline-flex items-center gap-1.5 font-label text-label-sm">
+288
+          <span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">verified_user</span>
+289
+          Verified properties &amp; encrypted payments
+290
+        </span>
+291
+        <span class="font-mono text-mono-sm">v2.4</span>
+292
+      </div>
+293
+    </section>
+294
+  </main>
+295
+
+296
+  <!-- Toast Notification -->
+297
+  <div id="toast" class="hidden fixed bottom-6 right-6 z-50 max-w-sm rounded-md bg-light-inverse-surface text-light-inverse-on-surface px-gutter-md py-3 shadow-lg flex items-center gap-gutter-sm">
+298
+    <span class="material-symbols-outlined text-soft-azure text-[20px]" aria-hidden="true">sms</span>
+299
+    <p id="toast-msg" class="font-body text-body-md"></p>
+300
+  </div>
+301
+
+302
+  <script>
+303
+    const roleConfig = {
+304
+      tenant: {
+305
+        label: 'Sign in as Tenant',
+306
+        dest: '/'
+307
+      },
+308
+      landlord: {
+309
+        label: 'Sign in as Landlord',
+310
+        dest: '/'
+311
+      },
+312
+      admin: {
+313
+        label: 'Sign in as Admin',
+314
+        dest: '/'
+315
+      }
+316
+    };
+317
+
+318
+    let selectedRole = 'tenant';
+319
+
+320
+    function showToast(msg) {
+321
+      const toast = document.getElementById('toast');
+322
+      document.getElementById('toast-msg').textContent = msg;
+323
+      toast.classList.remove('hidden');
+324
+      setTimeout(() => toast.classList.add('hidden'), 4000);
+325
+    }
+326
+
+327
+    document.querySelectorAll('.role-btn').forEach(btn => {
+328
+      btn.addEventListener('click', () => {
+329
+        selectedRole = btn.getAttribute('data-role');
+330
+        document.querySelectorAll('.role-btn').forEach(b => {
+331
+          b.classList.remove('border-royal-blue', 'bg-ice-tint', 'text-deep-cobalt');
+332
+          b.classList.add('border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface-variant');
+333
+        });
+334
+        btn.classList.add('border-royal-blue', 'bg-ice-tint', 'text-deep-cobalt');
+335
+        btn.classList.remove('border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface-variant');
+336
+        document.querySelector('#signin-submit-btn span').textContent = roleConfig[selectedRole].label;
+337
+      });
+338
+    });
+339
+
+340
+    document.getElementById('toggle-pw-btn').addEventListener('click', () => {
+341
+      const pw = document.getElementById('signin-password');
+342
+      const icon = document.getElementById('toggle-pw-icon');
+343
+      const isHidden = pw.type === 'password';
+344
+      pw.type = isHidden ? 'text' : 'password';
+345
+      icon.textContent = isHidden ? 'visibility_off' : 'visibility';
+346
+    });
+347
+
+348
+    document.getElementById('tab-signin').addEventListener('click', () => {
+349
+      document.getElementById('panel-signin').classList.remove('hidden');
+350
+      document.getElementById('panel-register').classList.add('hidden');
+351
+      document.getElementById('panel-register').classList.remove('flex');
+352
+      document.getElementById('tab-signin').classList.add('bg-light-surface-container-lowest', 'text-deep-cobalt', 'border', 'border-light-outline-variant');
+353
+      document.getElementById('tab-register').classList.remove('bg-light-surface-container-lowest', 'text-deep-cobalt', 'border', 'border-light-outline-variant');
+354
+    });
+355
+
+356
+    document.getElementById('tab-register').addEventListener('click', () => {
+357
+      document.getElementById('panel-signin').classList.add('hidden');
+358
+      document.getElementById('panel-register').classList.remove('hidden');
+359
+      document.getElementById('panel-register').classList.add('flex');
+360
+
+
+      document.getElementById('tab-register').classList.add('bg-light-surface-container-lowest', 'text-deep-cobalt', 'border', 'border-light-outline-variant');
+361
+      document.getElementById('tab-signin').classList.remove('bg-light-surface-container-lowest', 'text-deep-cobalt', 'border', 'border-light-outline-variant');
+362
+    });
+363
+
+364
+    document.getElementById('forgot-btn').addEventListener('click', () => {
+365
+      const email = document.getElementById('signin-email').value || 'your email';
+366
+      showToast(`Password reset link sent to ${email} and registered SMS.`);
+367
+    });
+368
+
+369
+    document.getElementById('signin-form').addEventListener('submit', (e) => {
+370
+      e.preventDefault();
+371
+      window.location.href = roleConfig[selectedRole].dest;
+372
+    });
+373
+
+374
+    document.getElementById('register-form').addEventListener('submit', (e) => {
+375
+      e.preventDefault();
+376
+      showToast('SMS verification code sent. Complete verification to activate your account.');
+377
+    });
+378
+  </script>
+379
+
+380
+
+381
+</body></html>
