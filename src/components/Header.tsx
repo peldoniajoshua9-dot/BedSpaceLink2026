@@ -14,9 +14,9 @@ const HEADER_COPY = {
       'Manage individual bedspace availability, generate monthly invoices, and issue digital receipts.',
   },
   admin: {
-    title: 'Admin Verification & System Monitor',
+    title: 'Admin Dashboard',
     subtitle:
-      'Approve landlord registrations and audit automated SMS and Email transaction alerts.',
+      'Verify landlords, manage accounts, and monitor platform activity, billing and alerts.',
   },
 };
 

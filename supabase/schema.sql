@@ -15,9 +15,13 @@ create table if not exists public.profiles (
   mobile        text not null,
   role          text not null check (role in ('tenant','landlord','admin')),
   property_name text,
-  status        text not null default 'active' check (status in ('active','pending')),
+  status        text not null default 'active',
   created_at    timestamptz not null default now()
 );
+-- Account states: pending (landlord awaiting review), active, rejected, suspended.
+alter table public.profiles drop constraint if exists profiles_status_check;
+alter table public.profiles add constraint profiles_status_check
+  check (status in ('active','pending','rejected','suspended'));
 -- Only one admin can ever exist.
 create unique index if not exists one_admin_only on public.profiles (role) where role = 'admin';
 
@@ -102,6 +106,19 @@ create table if not exists public.notifications (
 );
 create index if not exists notifications_recipient_idx on public.notifications (recipient_id, created_at desc);
 
+-- Record of admin actions (verify, reject, suspend, reactivate).
+create table if not exists public.audit_log (
+  id          uuid primary key default gen_random_uuid(),
+  actor_id    uuid references public.profiles(id) on delete set null,
+  actor_name  text not null,
+  action      text not null,
+  target_id   uuid references public.profiles(id) on delete set null,
+  target_name text not null,
+  detail      text not null default '',
+  created_at  timestamptz not null default now()
+);
+create index if not exists audit_log_created_idx on public.audit_log (created_at desc);
+
 -- =====================================================================
 -- Helper functions used by policies
 -- =====================================================================
@@ -144,6 +161,7 @@ alter table public.bed_assignments enable row level security;
 alter table public.invoices        enable row level security;
 alter table public.receipts        enable row level security;
 alter table public.notifications   enable row level security;
+alter table public.audit_log       enable row level security;
 
 drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles for select to authenticated
@@ -187,6 +205,10 @@ create policy invoices_select on public.invoices for select to authenticated
 drop policy if exists receipts_select on public.receipts;
 create policy receipts_select on public.receipts for select to authenticated
   using (tenant_id = auth.uid() or landlord_id = auth.uid() or public.is_admin());
+
+drop policy if exists audit_select on public.audit_log;
+create policy audit_select on public.audit_log for select to authenticated
+  using (public.is_admin());
 
 drop policy if exists notifications_select on public.notifications;
 create policy notifications_select on public.notifications for select to authenticated
@@ -385,16 +407,60 @@ end $$;
 create or replace function public.verify_landlord(p_profile_id uuid)
 returns void language plpgsql security definer set search_path = public as $$
 declare
-  v_name text;
+  v_name  text;
+  v_actor text;
 begin
   if not public.is_admin() then raise exception 'Not allowed.'; end if;
+  select full_name into v_actor from public.profiles where id = auth.uid();
   update public.profiles set status = 'active'
-   where id = p_profile_id and role = 'landlord'
+   where id = p_profile_id and role = 'landlord' and status in ('pending','rejected')
    returning coalesce(property_name, full_name) into v_name;
   if not found then raise exception 'Application not found.'; end if;
   insert into public.notifications (recipient_id, channel, body) values
     (p_profile_id, 'Email', 'Your landlord account ' || v_name || ' has been verified. You can now sign in.'),
     (auth.uid(),   'Email', 'Landlord account ' || v_name || ' verified and activated.');
+  insert into public.audit_log (actor_id, actor_name, action, target_id, target_name, detail)
+  values (auth.uid(), v_actor, 'Verified landlord', p_profile_id, v_name, '');
+end $$;
+
+-- Admin rejects an application, suspends an account, or reactivates one.
+create or replace function public.set_account_status(p_profile_id uuid, p_status text, p_reason text default '')
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_target public.profiles;
+  v_actor  text;
+  v_name   text;
+  v_action text;
+begin
+  if not public.is_admin() then raise exception 'Not allowed.'; end if;
+  if p_status not in ('active','rejected','suspended') then raise exception 'Invalid status.'; end if;
+  if p_profile_id = auth.uid() then raise exception 'You cannot change your own account.'; end if;
+
+  select * into v_target from public.profiles where id = p_profile_id for update;
+  if not found then raise exception 'Account not found.'; end if;
+  if v_target.role = 'admin' then raise exception 'Admin accounts cannot be changed here.'; end if;
+  if p_status = 'rejected' and v_target.status <> 'pending' then
+    raise exception 'Only pending applications can be rejected.';
+  end if;
+  if p_status = 'active' and v_target.status = 'active' then return; end if;
+
+  select full_name into v_actor from public.profiles where id = auth.uid();
+  v_name := coalesce(v_target.property_name, v_target.full_name);
+  v_action := case p_status
+                when 'rejected'  then 'Rejected application'
+                when 'suspended' then 'Suspended account'
+                else 'Reactivated account' end;
+
+  update public.profiles set status = p_status where id = p_profile_id;
+  insert into public.audit_log (actor_id, actor_name, action, target_id, target_name, detail)
+  values (auth.uid(), v_actor, v_action, p_profile_id, v_name, coalesce(trim(p_reason), ''));
+  insert into public.notifications (recipient_id, channel, body)
+  values (p_profile_id, 'Email',
+    case p_status
+      when 'rejected'  then 'Your landlord application ' || v_name || ' was not approved.'
+      when 'suspended' then 'Your BedspaceLink account has been suspended.'
+      else 'Your BedspaceLink account has been reactivated.' end
+    || case when coalesce(trim(p_reason), '') <> '' then ' Reason: ' || trim(p_reason) else '' end);
 end $$;
 
 create or replace function public.mark_notifications_read() returns void
@@ -417,6 +483,7 @@ revoke all on function public.record_payment(text, integer)            from publ
 revoke all on function public.cycle_bed_status(uuid)                   from public;
 revoke all on function public.generate_monthly_invoices(date)          from public;
 revoke all on function public.verify_landlord(uuid)                    from public;
+revoke all on function public.set_account_status(uuid, text, text)     from public;
 revoke all on function public.mark_notifications_read()                from public;
 revoke all on function public.send_test_alert()                        from public;
 grant execute on function public.reserve_bed(uuid, integer, text, text) to authenticated;
@@ -424,6 +491,7 @@ grant execute on function public.record_payment(text, integer)          to authe
 grant execute on function public.cycle_bed_status(uuid)                 to authenticated;
 grant execute on function public.generate_monthly_invoices(date)        to authenticated;
 grant execute on function public.verify_landlord(uuid)                  to authenticated;
+grant execute on function public.set_account_status(uuid, text, text)   to authenticated;
 grant execute on function public.mark_notifications_read()              to authenticated;
 grant execute on function public.send_test_alert()                      to authenticated;
 grant execute on function public.has_admin()                            to anon, authenticated;
@@ -432,7 +500,7 @@ grant execute on function public.has_admin()                            to anon,
 do $$
 declare t text;
 begin
-  foreach t in array array['rooms','beds','bed_assignments','invoices','receipts','notifications','profiles'] loop
+  foreach t in array array['rooms','beds','bed_assignments','invoices','receipts','notifications','profiles','audit_log'] loop
     begin
       execute format('alter publication supabase_realtime add table public.%I', t);
     exception when duplicate_object then null;

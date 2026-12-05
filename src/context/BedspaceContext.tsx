@@ -291,6 +291,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
             .from('profiles')
             .select('id, full_name, email, property_name, status, created_at')
             .eq('role', 'landlord')
+            .in('status', ['pending', 'active'])
             .order('created_at', { ascending: false })
         : Promise.resolve({ data: [] as LandlordProfileRow[], error: null }),
     ]);

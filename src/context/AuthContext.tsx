@@ -18,7 +18,7 @@ import { supabase } from '../lib/supabase';
 import type { ActiveScreen } from '../types/bedspace';
 
 export type Role = 'tenant' | 'landlord' | 'admin';
-export type AccountStatus = 'active' | 'pending';
+export type AccountStatus = 'active' | 'pending' | 'rejected' | 'suspended';
 
 export interface AuthUser {
   id: string;
@@ -217,9 +217,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         error: `This account is registered as ${ROLE_LABEL[profile.role]}. Select the ${ROLE_LABEL[profile.role]} role to sign in.`,
       };
     }
-    if (profile.status === 'pending') {
+    if (profile.status !== 'active') {
       await supabase.auth.signOut();
-      return { ok: false, error: 'Your landlord account is still waiting for admin verification.' };
+      const reason: Record<AccountStatus, string> = {
+        active: '',
+        pending: 'Your landlord account is still waiting for admin verification.',
+        rejected: 'Your landlord application was not approved. Please contact support.',
+        suspended: 'This account has been suspended. Please contact support.',
+      };
+      return { ok: false, error: reason[profile.status] };
     }
 
     failedAttempts.current.delete(email);

@@ -1,0 +1,87 @@
+import { useCallback, useState } from 'react';
+import type { ActionResult, AccountAction, AdminUser } from '../../hooks/useAdminData';
+import { ConfirmDialog } from './ui';
+
+const COPY: Record<AccountAction, { title: string; confirm: string; danger: boolean; reason: boolean }> = {
+  verify: { title: 'Verify landlord', confirm: 'Verify', danger: false, reason: false },
+  reject: { title: 'Reject application', confirm: 'Reject', danger: true, reason: true },
+  suspend: { title: 'Suspend account', confirm: 'Suspend', danger: true, reason: true },
+  reactivate: { title: 'Reactivate account', confirm: 'Reactivate', danger: false, reason: false },
+};
+
+function displayName(u: AdminUser): string {
+  return u.role === 'landlord' && u.propertyName ? u.propertyName : u.fullName;
+}
+
+function dialogMessage(user: AdminUser, action: AccountAction): string {
+  const name = displayName(user);
+  switch (action) {
+    case 'reject':
+      return `${name} will not be able to sign in or publish listings. They are notified by email.`;
+    case 'suspend':
+      return `${name} will be signed out of new sessions and ${
+        user.role === 'landlord' ? 'their listings are hidden from tenants' : 'cannot reserve bedspaces'
+      } until reactivated.`;
+    case 'reactivate':
+      return `${name} will be able to sign in again.`;
+    default:
+      return `${name} will be able to sign in and publish listings.`;
+  }
+}
+
+/** Runs verify / reject / suspend / reactivate, asking for confirmation where it matters. */
+export function useAccountActions(
+  act: (userId: string, action: AccountAction, reason?: string) => Promise<ActionResult>,
+  showToast: (message: string, tone?: 'info' | 'success') => void
+) {
+  const [pending, setPending] = useState<{ user: AdminUser; action: AccountAction } | null>(null);
+
+  const run = useCallback(
+    async (user: AdminUser, action: AccountAction, reason = '') => {
+      const result = await act(user.id, action, reason);
+      if (!result.ok) {
+        showToast(result.error);
+        return;
+      }
+      const name = displayName(user);
+      const done: Record<AccountAction, string> = {
+        verify: `${name} verified. Approval email dispatched.`,
+        reject: `${name}'s application was rejected.`,
+        suspend: `${name} suspended.`,
+        reactivate: `${name} reactivated.`,
+      };
+      showToast(done[action], 'success');
+    },
+    [act, showToast]
+  );
+
+  const request = useCallback(
+    (user: AdminUser, action: AccountAction) => {
+      if (COPY[action].reason || COPY[action].danger) setPending({ user, action });
+      else void run(user, action);
+    },
+    [run]
+  );
+
+  const copy = pending ? COPY[pending.action] : COPY.verify;
+  const dialog = (
+    <ConfirmDialog
+      open={pending !== null}
+      title={copy.title}
+      message={pending ? dialogMessage(pending.user, pending.action) : ''}
+      confirmLabel={copy.confirm}
+      danger={copy.danger}
+      askReason={copy.reason}
+      onClose={() => setPending(null)}
+      onConfirm={async (reason) => {
+        if (!pending) return;
+        await run(pending.user, pending.action, reason);
+        setPending(null);
+      }}
+    />
+  );
+
+  return { request, dialog };
+}
+
+export { displayName };

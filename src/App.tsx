@@ -14,7 +14,7 @@ import { Toast } from './components/Toast';
 import { AuthProvider, ROLE_SCREENS, useAuth } from './context/AuthContext';
 import type { AuthUser } from './context/AuthContext';
 import { BedspaceProvider, useBedspace } from './context/BedspaceContext';
-import { supabaseConfigured } from './lib/supabase';
+import { missingEnvVars, supabaseConfigured } from './lib/supabase';
 
 function AppShell({ user }: { user: AuthUser }) {
   const { activeScreen, setActiveScreen } = useBedspace();
@@ -79,6 +79,11 @@ function SetupNotice() {
           Copy <code>.env.example</code> to <code>.env</code>, set <code>VITE_SUPABASE_URL</code> and{' '}
           <code>VITE_SUPABASE_ANON_KEY</code>, then restart the dev server. See the README for the
           one-time database setup.
+        </p>
+        <p className="font-body text-[13px] leading-[18px] text-light-on-surface-variant">
+          Not found by the app: <code>{missingEnvVars.join(', ')}</code>. If the file is saved, restart the dev
+          server (Ctrl+C, then <code>npm run dev</code>). If this runs on a hosting site, add these as Environment
+          Variables there and redeploy.
         </p>
       </div>
     </div>

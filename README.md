@@ -20,6 +20,18 @@ React 19 + Vite + Tailwind v4, backed by **Supabase** (Auth, Postgres, Realtime)
 3. Optional: edit the email in `supabase/seed.sql` and run it to add a sample room with beds.
 4. Register a tenant and reserve a bed.
 
+## Admin dashboard
+
+Sections: **Overview** (users, pending verifications, bed occupancy, collected vs outstanding),
+**Verification** (verify, reject or re-approve landlords), **Users** (search, filter, suspend/reactivate),
+**Properties** (occupancy per room), **Billing** (all invoices, overdue flagged), **Activity**
+(admin audit trail and your SMS/Email log). Every account decision is written to `audit_log`
+and the affected user is notified. Suspended or rejected users cannot sign in, and a suspended
+landlord's rooms are hidden from tenants.
+
+If you set up the database earlier, **re-run `supabase/schema.sql`** to add the audit log and the
+`set_account_status` function (it is safe to re-run).
+
 ## How it works
 
 - `src/lib/supabase.ts` - client. `src/context/AuthContext.tsx` - sign in / sign up / roles.
