@@ -295,6 +295,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
   const [selectedBeds, setSelectedBeds] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const photoErrorShownRef = useRef(false);
 
   // ------------------------------------------------------------- toasts
 
@@ -357,7 +358,15 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
     if (roomsRes.error) showToast(errorText(roomsRes.error, 'Could not load listings.'));
     else setRoomRows((roomsRes.data ?? []) as unknown as RoomRow[]);
 
-    setPhotoRows(photosRes.error ? [] : ((photosRes.data ?? []) as RoomPhotoRow[]));
+    if (photosRes.error) {
+      setPhotoRows([]);
+      if (!photoErrorShownRef.current) {
+        photoErrorShownRef.current = true;
+        showToast(`Room photos could not be loaded: ${photosRes.error.message}. Run supabase/room_photos.sql in Supabase.`);
+      }
+    } else {
+      setPhotoRows((photosRes.data ?? []) as RoomPhotoRow[]);
+    }
 
     if (!invoicesRes.error) setInvoices(((invoicesRes.data ?? []) as InvoiceRow[]).map(toInvoice));
     if (!notifsRes.error) setNotificationRows((notifsRes.data ?? []) as NotificationRow[]);
