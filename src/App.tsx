@@ -14,6 +14,7 @@ import { Toast } from './components/Toast';
 import { AuthProvider, ROLE_SCREENS, useAuth } from './context/AuthContext';
 import type { AuthUser } from './context/AuthContext';
 import { BedspaceProvider, useBedspace } from './context/BedspaceContext';
+import { supabaseConfigured } from './lib/supabase';
 
 function AppShell({ user }: { user: AuthUser }) {
   const { activeScreen, setActiveScreen } = useBedspace();
@@ -69,7 +70,23 @@ function Root() {
   );
 }
 
+function SetupNotice() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-light-surface text-light-on-surface p-6">
+      <div className="max-w-md rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-6 flex flex-col gap-3">
+        <h1 className="font-headline text-[20px] font-semibold">Supabase is not configured</h1>
+        <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
+          Copy <code>.env.example</code> to <code>.env</code>, set <code>VITE_SUPABASE_URL</code> and{' '}
+          <code>VITE_SUPABASE_ANON_KEY</code>, then restart the dev server. See the README for the
+          one-time database setup.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
+  if (!supabaseConfigured) return <SetupNotice />;
   return (
     <AuthProvider>
       <BedspaceProvider>

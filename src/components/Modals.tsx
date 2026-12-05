@@ -39,10 +39,10 @@ export function ReservationModal({ booking, onClose }: ReservationModalProps) {
 
   if (!booking) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const numericAmount = Math.max(1000, Number(depositAmount) || booking.listing.deposit);
-    const result = reserveBedspace({
+    const result = await reserveBedspace({
       listingId: booking.listing.id,
       bedId: booking.bedId,
       amount: numericAmount,
@@ -432,10 +432,10 @@ export function RecordPaymentModal({ invoice, onClose }: RecordPaymentModalProps
 
   const remaining = Math.max(0, invoice.billed - invoice.paid);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const numeric = Math.max(100, Number(amount) || remaining);
-    recordInvoicePayment(invoice.id, numeric);
+    await recordInvoicePayment(invoice.id, numeric);
     onClose();
   };
 

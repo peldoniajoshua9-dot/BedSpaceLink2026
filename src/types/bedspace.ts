@@ -8,6 +8,8 @@ export type RoommatePref = 'quiet' | 'nonsmoking' | 'early';
 
 export interface BedSlot {
   id: string;
+  /** Database id (uuid) of the bed. `id` is the short bed code. */
+  dbId?: string;
   label: string;
   status: BedStatus;
 }
@@ -30,6 +32,8 @@ export interface Listing {
 }
 
 export interface MatrixBed {
+  /** Database id (uuid) of the bed. */
+  dbId?: string;
   code: string;
   tenant: string;
   status: BedStatus;

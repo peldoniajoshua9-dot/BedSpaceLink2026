@@ -1,0 +1,36 @@
+# BedspaceLink
+
+Bedspace finder, landlord occupancy/billing console and admin verification monitor.
+React 19 + Vite + Tailwind v4, backed by **Supabase** (Auth, Postgres, Realtime).
+
+## Setup
+
+1. Create a project at https://supabase.com.
+2. In **SQL Editor**, run `supabase/schema.sql` (tables, row-level security, server functions).
+3. In **Authentication > Providers > Email**, turn off "Confirm email" while developing
+   (or keep it on and confirm via the email link before signing in).
+4. Copy `.env.example` to `.env` and fill in your project URL and anon key
+   (**Project Settings > API**).
+5. `npm install` then `npm run dev` (http://localhost:3000).
+
+## First run
+
+1. Open the app > **Create account** > role **Admin** (only one admin can ever exist).
+2. Register a landlord, then sign in as admin and verify them on the Admin screen.
+3. Optional: edit the email in `supabase/seed.sql` and run it to add a sample room with beds.
+4. Register a tenant and reserve a bed.
+
+## How it works
+
+- `src/lib/supabase.ts` - client. `src/context/AuthContext.tsx` - sign in / sign up / roles.
+- `src/context/BedspaceContext.tsx` - loads data and calls the server functions; refreshes live via Realtime.
+- Clients can only **read** tables (limited by row-level security). All changes go through
+  server functions in `schema.sql`: `reserve_bed` (locks the bed, so no double booking),
+  `record_payment`, `cycle_bed_status`, `generate_monthly_invoices`, `verify_landlord`.
+- Tenants see bed availability but never other tenants' names (`bed_assignments` is separate and restricted).
+
+## Not done yet
+
+- No screen for landlords to create rooms/beds (RLS already allows it; use `seed.sql` or the Table Editor for now).
+- Notifications are stored and shown in-app only; real SMS/email needs a provider (e.g. Semaphore/Twilio) called from a Supabase Edge Function.
+- Payments are recorded manually; there is no GCash/Maya gateway.
