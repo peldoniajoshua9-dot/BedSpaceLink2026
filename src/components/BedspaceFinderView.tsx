@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { BedDouble, Check, Search, Sun } from 'lucide-react';
+import { BedDouble, Check, Images, Search, Sun } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Listing, RoommatePref } from '../types/bedspace';
 import { ReservationModal } from './Modals';
+import { PhotoLightbox } from './PhotoLightbox';
 
 const PREF_OPTIONS: { id: RoommatePref; label: string }[] = [
   { id: 'quiet', label: 'Quiet study hours' },
@@ -11,7 +12,9 @@ const PREF_OPTIONS: { id: RoommatePref; label: string }[] = [
 ];
 
 function RoomThumbnail({ listing }: { listing: Listing }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const failed = !listing.image || failedSrc === listing.image;
 
   if (failed) {
     return (
@@ -24,14 +27,40 @@ function RoomThumbnail({ listing }: { listing: Listing }) {
     );
   }
 
-  return (
+  const img = (
     <img
       src={listing.image}
       alt={listing.title}
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(listing.image)}
       className="w-full h-full object-cover"
     />
+  );
+
+  if (listing.photos.length === 0) return img;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setViewerOpen(true)}
+        aria-label={`View ${listing.photos.length} photo${listing.photos.length === 1 ? '' : 's'} of ${listing.title}`}
+        className="w-full h-full block cursor-zoom-in"
+      >
+        {img}
+      </button>
+      <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-inverse-surface/80 text-light-inverse-on-surface font-label text-[11px] font-semibold tabular-nums">
+        <Images className="w-3.5 h-3.5" aria-hidden="true" />
+        {listing.photos.length}
+      </span>
+      {viewerOpen && (
+        <PhotoLightbox
+          photos={listing.photos}
+          title={listing.title}
+          onClose={() => setViewerOpen(false)}
+        />
+      )}
+    </>
   );
 }
 

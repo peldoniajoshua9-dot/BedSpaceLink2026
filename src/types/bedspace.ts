@@ -22,7 +22,10 @@ export interface Listing {
   policy: RoomPolicy;
   rate: number;
   deposit: number;
+  /** Cover photo URL (first uploaded photo, or the legacy `image` column). */
   image: string;
+  /** All uploaded photo URLs, cover first. */
+  photos: string[];
   fallbackImage: string;
   baseMatch: number;
   tags: RoommatePref[];
@@ -91,4 +94,35 @@ export interface ReceiptRecord {
   channel: string;
   timestamp: string;
   invoiceId?: string;
+}
+
+export interface RoomPhoto {
+  id: string;
+  roomId: string;
+  /** Path inside the `room-photos` storage bucket. */
+  path: string;
+  url: string;
+  position: number;
+}
+
+/** Editable fields of a room (what the landlord types into the form). */
+export interface RoomInput {
+  name: string;
+  shortLabel: string;
+  location: string;
+  policy: RoomPolicy;
+  rate: number;
+  deposit: number;
+  amenities: string;
+  tags: RoommatePref[];
+}
+
+/** A room owned by the signed-in landlord, with everything needed to manage it. */
+export interface ManagedRoom extends RoomInput {
+  id: string;
+  /** Photos sorted cover-first. */
+  photos: RoomPhoto[];
+  /** Legacy single image URL, used only when there are no uploaded photos. */
+  legacyImage: string;
+  beds: MatrixBed[];
 }

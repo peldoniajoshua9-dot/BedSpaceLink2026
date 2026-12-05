@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Invoice } from '../types/bedspace';
 import { ReceiptViewerModal, RecordPaymentModal } from './Modals';
+import { RoomsManager } from './RoomManagement';
 
 export function LandlordConsoleView() {
   const { rooms, invoices, receiptsCount, cycleRoomBedStatus } = useBedspace();
@@ -95,6 +96,9 @@ export function LandlordConsoleView() {
         </article>
       </section>
 
+      {/* Rooms, photos and bedspaces (create / edit / delete) */}
+      <RoomsManager />
+
       {/* Individual Bedspace Availability Matrix */}
       <section className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -128,7 +132,7 @@ export function LandlordConsoleView() {
               No rooms yet
             </p>
             <p className="font-body text-[14px] text-light-on-surface-variant mt-1">
-              Your rooms and bedspaces will appear here once they are added to the system.
+              Add a room in “My Rooms & Photos” above and its bedspaces will appear here.
             </p>
           </div>
         )}
