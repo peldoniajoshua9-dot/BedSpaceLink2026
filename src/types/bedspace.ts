@@ -17,6 +17,8 @@ export interface BedSlot {
 export interface Listing {
   id: string;
   roomId?: string;
+  /** Owner of the room (the landlord's user id). */
+  landlordId?: string;
   title: string;
   location: string;
   policy: RoomPolicy;
@@ -91,4 +93,16 @@ export interface ReceiptRecord {
   channel: string;
   timestamp: string;
   invoiceId?: string;
+}
+
+export interface NewRoomInput {
+  name: string;
+  shortLabel: string;
+  location: string;
+  policy: RoomPolicy;
+  rate: number;
+  deposit: number;
+  amenities: string;
+  tags: RoommatePref[];
+  bedCount: number;
 }

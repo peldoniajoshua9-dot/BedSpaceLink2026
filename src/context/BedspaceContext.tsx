@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
+import { removeRoomPhoto, uploadRoomPhoto } from '../lib/roomPhotos';
 import type {
   ActiveScreen,
   Applicant,
@@ -8,6 +9,7 @@ import type {
   Invoice,
   InvoiceStatus,
   Listing,
+  NewRoomInput,
   NotificationLog,
   ReceiptRecord,
   RoomOccupancy,
@@ -24,6 +26,8 @@ interface BedspaceContextValue {
   activeScreen: ActiveScreen;
   setActiveScreen: (screen: ActiveScreen) => void;
   listings: Listing[];
+  /** Rooms owned by the signed-in landlord. */
+  myListings: Listing[];
   rooms: RoomOccupancy[];
   invoices: Invoice[];
   applicants: Applicant[];
@@ -46,6 +50,8 @@ interface BedspaceContextValue {
   recordInvoicePayment: (invoiceId: string, amount: number) => Promise<ReceiptRecord | null>;
   generateMonthlyInvoice: () => Promise<number>;
   verifyApplicant: (applicantId: string) => Promise<void>;
+  createRoom: (input: NewRoomInput, photo: File | null) => Promise<boolean>;
+  updateRoomPhoto: (roomId: string, photo: File) => Promise<boolean>;
   /** Accounts are now created on the sign-in screen; this only shows a hint. */
   registerAccount: (params: {
     role: 'Tenant' | 'Landlord';
@@ -72,6 +78,7 @@ interface BedRow {
 
 interface RoomRow {
   id: string;
+  landlord_id: string;
   name: string;
   short_label: string;
   location: string;
@@ -273,7 +280,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
       supabase
         .from('rooms')
         .select(
-          'id, name, short_label, location, policy, rate, deposit, image, fallback_image, base_match, tags, amenities, beds(id, code, status, bed_assignments(tenant_name))'
+          'id, landlord_id, name, short_label, location, policy, rate, deposit, image, fallback_image, base_match, tags, amenities, beds(id, code, status, bed_assignments(tenant_name))'
         )
         .order('created_at', { ascending: true }),
       supabase
@@ -349,7 +356,11 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
 
   // ------------------------------------------------------- derived views
 
-  const rooms = useMemo(() => roomRows.map(toRoom), [roomRows]);
+  // A landlord's console only ever shows their own rooms.
+  const rooms = useMemo(
+    () => (role === 'landlord' ? roomRows.filter((r) => r.landlord_id === userId) : roomRows).map(toRoom),
+    [roomRows, role, userId]
+  );
 
   const listings = useMemo<Listing[]>(
     () =>
@@ -367,6 +378,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         return {
           id: row.id,
           roomId: row.id,
+          landlordId: row.landlord_id,
           title: row.name,
           location: row.location,
           policy: row.policy,
@@ -383,6 +395,8 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
       }),
     [roomRows, selectedBeds]
   );
+
+  const myListings = useMemo(() => listings.filter((l) => l.landlordId === userId), [listings, userId]);
 
   const notifications = useMemo<NotificationLog[]>(
     () =>
@@ -512,6 +526,73 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
     [applicants, refresh, showToast]
   );
 
+  const createRoom = useCallback<BedspaceContextValue['createRoom']>(
+    async (input, photo) => {
+      if (!userId) return false;
+      let imageUrl = '';
+      try {
+        if (photo) imageUrl = await uploadRoomPhoto(userId, photo);
+
+        const { data: room, error: roomError } = await supabase
+          .from('rooms')
+          .insert({
+            landlord_id: userId,
+            name: input.name.trim(),
+            short_label: input.shortLabel.trim().toUpperCase(),
+            location: input.location.trim(),
+            policy: input.policy,
+            rate: Math.round(input.rate),
+            deposit: Math.round(input.deposit),
+            amenities: input.amenities.trim(),
+            tags: input.tags,
+            image: imageUrl,
+          })
+          .select('id')
+          .single();
+        if (roomError || !room) throw new Error(roomError?.message ?? 'Could not save the room.');
+
+        const beds = Array.from({ length: input.bedCount }, (_, i) => ({
+          room_id: room.id as string,
+          code: `${String.fromCharCode(65 + Math.floor(i / 2))}${(i % 2) + 1}`,
+        }));
+        const { error: bedsError } = await supabase.from('beds').insert(beds);
+        if (bedsError) throw new Error(bedsError.message);
+
+        showToast(`${input.name.trim()} is now listed with ${input.bedCount} bedspaces.`, 'success');
+        void refresh();
+        return true;
+      } catch (e) {
+        if (imageUrl) void removeRoomPhoto(imageUrl);
+        showToast(e instanceof Error ? e.message : 'Could not save the room.');
+        return false;
+      }
+    },
+    [userId, refresh, showToast]
+  );
+
+  const updateRoomPhoto = useCallback<BedspaceContextValue['updateRoomPhoto']>(
+    async (roomId, photo) => {
+      if (!userId) return false;
+      const previous = roomRows.find((r) => r.id === roomId)?.image ?? '';
+      try {
+        const url = await uploadRoomPhoto(userId, photo);
+        const { error } = await supabase.from('rooms').update({ image: url }).eq('id', roomId);
+        if (error) {
+          void removeRoomPhoto(url);
+          throw new Error(error.message);
+        }
+        if (previous) void removeRoomPhoto(previous);
+        showToast('Room photo updated. Tenants will see it now.', 'success');
+        void refresh();
+        return true;
+      } catch (e) {
+        showToast(e instanceof Error ? e.message : 'Could not update the photo.');
+        return false;
+      }
+    },
+    [userId, roomRows, refresh, showToast]
+  );
+
   const registerAccount = useCallback<BedspaceContextValue['registerAccount']>(() => {
     showToast('To add another account, sign out and use "Create account" on the sign-in screen.');
   }, [showToast]);
@@ -532,6 +613,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         activeScreen,
         setActiveScreen,
         listings,
+        myListings,
         rooms,
         invoices,
         applicants,
@@ -547,6 +629,8 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         recordInvoicePayment,
         generateMonthlyInvoice,
         verifyApplicant,
+        createRoom,
+        updateRoomPhoto,
         registerAccount,
         sendTestAlert,
         toast,

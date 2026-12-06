@@ -10,7 +10,7 @@ const PREF_OPTIONS: { id: RoommatePref; label: string }[] = [
   { id: 'early', label: 'Early riser' },
 ];
 
-function RoomThumbnail({ listing }: { listing: Listing }) {
+export function RoomThumbnail({ listing }: { listing: Listing }) {
   // Try the main photo, then the backup photo, then a placeholder.
   const sources = [listing.image, listing.fallbackImage].filter((src) => src && src.trim() !== '');
   const [index, setIndex] = useState(0);
