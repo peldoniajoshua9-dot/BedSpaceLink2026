@@ -11,9 +11,11 @@ const PREF_OPTIONS: { id: RoommatePref; label: string }[] = [
 ];
 
 function RoomThumbnail({ listing }: { listing: Listing }) {
-  const [failed, setFailed] = useState(false);
+  // Try the main photo, then the backup photo, then a placeholder.
+  const sources = [listing.image, listing.fallbackImage].filter((src) => src && src.trim() !== '');
+  const [index, setIndex] = useState(0);
 
-  if (failed) {
+  if (index >= sources.length) {
     return (
       <div className="w-full h-full bg-gradient-to-br from-ice-tint via-light-surface-container-low to-light-surface-variant flex flex-col items-center justify-center gap-1.5 px-4 text-center">
         <BedDouble className="w-8 h-8 text-deep-cobalt/70" aria-hidden="true" />
@@ -26,10 +28,11 @@ function RoomThumbnail({ listing }: { listing: Listing }) {
 
   return (
     <img
-      src={listing.image}
+      key={sources[index]}
+      src={sources[index]}
       alt={listing.title}
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => setIndex((i) => i + 1)}
       className="w-full h-full object-cover"
     />
   );
