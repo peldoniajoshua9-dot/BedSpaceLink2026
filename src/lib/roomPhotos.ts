@@ -42,7 +42,7 @@ export async function uploadRoomPhoto(userId: string, file: File): Promise<strin
     .upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
   if (error) {
     if (/bucket not found/i.test(error.message)) {
-      throw new Error('Photo storage is not set up yet. Run supabase/storage.sql in the Supabase SQL Editor.');
+      throw new Error('Photo storage is not set up yet. Run 2_storage.sql in the Supabase SQL Editor.');
     }
     throw new Error(error.message);
   }

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Invoice } from '../types/bedspace';
 import { ReceiptViewerModal, RecordPaymentModal } from './Modals';
+import { MyRoomsPanel } from './MyRoomsPanel';
 
 export function LandlordConsoleView() {
   const { rooms, invoices, receiptsCount, cycleRoomBedStatus } = useBedspace();
@@ -44,6 +45,8 @@ export function LandlordConsoleView() {
 
   return (
     <div className="p-6 pb-24 max-w-[1280px] w-full mx-auto flex flex-col gap-6">
+      <MyRoomsPanel />
+
       {/* KPI Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <article className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-1">
