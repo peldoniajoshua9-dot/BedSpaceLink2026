@@ -21,6 +21,9 @@ export interface Listing {
   landlordId?: string;
   /** True when an admin has hidden this listing from tenants. */
   hidden?: boolean;
+  /** Map pin, if the landlord has set one. */
+  latitude?: number | null;
+  longitude?: number | null;
   title: string;
   location: string;
   policy: RoomPolicy;
@@ -107,4 +110,6 @@ export interface NewRoomInput {
   amenities: string;
   tags: RoommatePref[];
   bedCount: number;
+  latitude?: number | null;
+  longitude?: number | null;
 }

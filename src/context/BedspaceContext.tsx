@@ -52,6 +52,7 @@ interface BedspaceContextValue {
   verifyApplicant: (applicantId: string) => Promise<void>;
   createRoom: (input: NewRoomInput, photo: File | null) => Promise<boolean>;
   updateRoomPhoto: (roomId: string, photo: File) => Promise<boolean>;
+  updateRoomLocation: (roomId: string, latitude: number, longitude: number) => Promise<boolean>;
   /** Accounts are now created on the sign-in screen; this only shows a hint. */
   registerAccount: (params: {
     role: 'Tenant' | 'Landlord';
@@ -80,6 +81,8 @@ interface RoomRow {
   id: string;
   landlord_id: string;
   is_hidden: boolean;
+  latitude: number | null;
+  longitude: number | null;
   name: string;
   short_label: string;
   location: string;
@@ -281,7 +284,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
       supabase
         .from('rooms')
         .select(
-          'id, landlord_id, is_hidden, name, short_label, location, policy, rate, deposit, image, fallback_image, base_match, tags, amenities, beds(id, code, status, bed_assignments(tenant_name))'
+          'id, landlord_id, is_hidden, latitude, longitude, name, short_label, location, policy, rate, deposit, image, fallback_image, base_match, tags, amenities, beds(id, code, status, bed_assignments(tenant_name))'
         )
         .order('created_at', { ascending: true }),
       supabase
@@ -381,6 +384,8 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
           roomId: row.id,
           landlordId: row.landlord_id,
           hidden: row.is_hidden,
+          latitude: row.latitude,
+          longitude: row.longitude,
           title: row.name,
           location: row.location,
           policy: row.policy,
@@ -548,6 +553,8 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
             amenities: input.amenities.trim(),
             tags: input.tags,
             image: imageUrl,
+            latitude: input.latitude ?? null,
+            longitude: input.longitude ?? null,
           })
           .select('id')
           .single();
@@ -595,6 +602,20 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
     [userId, roomRows, refresh, showToast]
   );
 
+  const updateRoomLocation = useCallback<BedspaceContextValue['updateRoomLocation']>(
+    async (roomId, latitude, longitude) => {
+      const { error } = await supabase.from('rooms').update({ latitude, longitude }).eq('id', roomId);
+      if (error) {
+        showToast(error.message || 'Could not save the map location.');
+        return false;
+      }
+      showToast('Map location saved. Tenants can now find this room on the map.', 'success');
+      void refresh();
+      return true;
+    },
+    [refresh, showToast]
+  );
+
   const registerAccount = useCallback<BedspaceContextValue['registerAccount']>(() => {
     showToast('To add another account, sign out and use "Create account" on the sign-in screen.');
   }, [showToast]);
@@ -633,6 +654,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         verifyApplicant,
         createRoom,
         updateRoomPhoto,
+        updateRoomLocation,
         registerAccount,
         sendTestAlert,
         toast,

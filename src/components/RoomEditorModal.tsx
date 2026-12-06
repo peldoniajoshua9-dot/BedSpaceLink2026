@@ -3,6 +3,8 @@ import { ImagePlus, X } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import { photoProblem } from '../lib/roomPhotos';
 import type { RoomPolicy, RoommatePref } from '../types/bedspace';
+import { LocationPicker } from './map/LocationPicker';
+import type { LatLng } from './map/LocationPicker';
 
 const fieldClass =
   'w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-[14px] focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none';
@@ -36,6 +38,7 @@ export function RoomEditorModal({ onClose }: { onClose: () => void }) {
   const [bedCount, setBedCount] = useState('4');
   const [amenities, setAmenities] = useState('');
   const [tags, setTags] = useState<RoommatePref[]>([]);
+  const [pin, setPin] = useState<LatLng | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -101,6 +104,8 @@ export function RoomEditorModal({ onClose }: { onClose: () => void }) {
         amenities,
         tags,
         bedCount: beds,
+        latitude: pin?.lat ?? null,
+        longitude: pin?.lng ?? null,
       },
       photo
     );
@@ -212,6 +217,13 @@ export function RoomEditorModal({ onClose }: { onClose: () => void }) {
             <Field label="Bedspaces">
               <input type="number" min={1} max={12} value={bedCount} onChange={(e) => setBedCount(e.target.value)} className={fieldClass} />
             </Field>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <span className="font-label text-[12px] font-semibold text-light-on-surface-variant">
+              Map location (optional)
+            </span>
+            <LocationPicker value={null} onChange={setPin} height={220} />
           </div>
 
           <Field label="Amenities">

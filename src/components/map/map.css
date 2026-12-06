@@ -1,0 +1,14 @@
+/* Keep Leaflet's tiles and markers from being squashed by Tailwind's image reset. */
+.leaflet-container img {
+  max-width: none !important;
+  max-height: none !important;
+}
+/* z-index 0 keeps the map's own layers underneath dialogs and menus. */
+.leaflet-container {
+  font-family: inherit;
+  z-index: 0;
+}
+.bsl-pin {
+  background: none;
+  border: none;
+}

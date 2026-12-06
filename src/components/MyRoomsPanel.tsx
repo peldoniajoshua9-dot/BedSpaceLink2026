@@ -1,14 +1,17 @@
 import { useRef, useState } from 'react';
-import { ImagePlus, Plus } from 'lucide-react';
+import { ImagePlus, MapPin, Plus } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import { photoProblem } from '../lib/roomPhotos';
 import { RoomThumbnail } from './BedspaceFinderView';
 import { RoomEditorModal } from './RoomEditorModal';
+import { RoomLocationModal } from './RoomLocationModal';
+import type { Listing } from '../types/bedspace';
 
 /** The landlord's own rooms: add a room, or change a room's photo. */
 export function MyRoomsPanel() {
   const { myListings, updateRoomPhoto, showToast } = useBedspace();
   const [adding, setAdding] = useState(false);
+  const [locating, setLocating] = useState<Listing | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const targetRef = useRef<string | null>(null);
@@ -91,12 +94,20 @@ export function MyRoomsPanel() {
                 </span>
                 <button
                   type="button"
+                  onClick={() => setLocating(room)}
+                  className="inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded border border-light-outline-variant font-label text-[12px] font-semibold text-light-primary hover:bg-ice-tint cursor-pointer"
+                >
+                  <MapPin className="w-4 h-4" aria-hidden="true" />
+                  {typeof room.latitude === 'number' ? 'Edit map pin' : 'Set map pin'}
+                </button>
+                <button
+                  type="button"
                   disabled={busyId === room.id}
                   onClick={() => {
                     targetRef.current = room.id;
                     fileRef.current?.click();
                   }}
-                  className="mt-auto inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded border border-light-outline-variant font-label text-[12px] font-semibold text-light-primary hover:bg-ice-tint cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded border border-light-outline-variant font-label text-[12px] font-semibold text-light-primary hover:bg-ice-tint cursor-pointer disabled:opacity-60"
                 >
                   <ImagePlus className="w-4 h-4" aria-hidden="true" />
                   {busyId === room.id ? 'Uploading…' : room.image ? 'Change photo' : 'Upload photo'}
@@ -108,6 +119,7 @@ export function MyRoomsPanel() {
       )}
 
       {adding && <RoomEditorModal onClose={() => setAdding(false)} />}
+      {locating && <RoomLocationModal room={locating} onClose={() => setLocating(null)} />}
     </section>
   );
 }

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { BedDouble, Check, Search, Sun } from 'lucide-react';
+import { BedDouble, Check, List as ListIcon, Map as MapIcon, Search, Sun } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Listing, RoommatePref } from '../types/bedspace';
 import { ReservationModal } from './Modals';
+import { ListingsMap } from './map/ListingsMap';
 
 const PREF_OPTIONS: { id: RoommatePref; label: string }[] = [
   { id: 'quiet', label: 'Quiet study hours' },
@@ -40,6 +41,7 @@ export function RoomThumbnail({ listing }: { listing: Listing }) {
 
 export function BedspaceFinderView() {
   const { listings, activePrefs, togglePref, selectListingBed } = useBedspace();
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [searchQuery, setSearchQuery] = useState('');
   const [policyFilter, setPolicyFilter] = useState('all');
   const [maxRate, setMaxRate] = useState('99999');
@@ -158,10 +160,33 @@ export function BedspaceFinderView() {
               );
             })}
           </div>
-          <span className="font-label text-[12px] font-semibold text-light-on-surface-variant tabular-nums">
-            Showing {filteredListings.length} verified listing
-            {filteredListings.length === 1 ? '' : 's'}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="font-label text-[12px] font-semibold text-light-on-surface-variant tabular-nums">
+              Showing {filteredListings.length} verified listing
+              {filteredListings.length === 1 ? '' : 's'}
+            </span>
+            <div role="group" aria-label="View mode" className="inline-flex rounded border border-light-outline-variant overflow-hidden">
+              {([
+                { id: 'list', label: 'List', Icon: ListIcon },
+                { id: 'map', label: 'Map', Icon: MapIcon },
+              ] as const).map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setViewMode(id)}
+                  aria-pressed={viewMode === id}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 font-label text-[12px] font-semibold cursor-pointer ${
+                    viewMode === id
+                      ? 'bg-ice-tint text-deep-cobalt'
+                      : 'bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -195,6 +220,14 @@ export function BedspaceFinderView() {
             Reset filters
           </button>
         </section>
+      ) : viewMode === 'map' ? (
+        <ListingsMap
+          listings={filteredListings}
+          onReserve={(listing) => {
+            const bed = listing.beds.find((b) => b.status === 'Available');
+            if (bed) setActiveBooking({ listing, bedId: bed.id });
+          }}
+        />
       ) : (
         <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
           {filteredListings.map((item) => {

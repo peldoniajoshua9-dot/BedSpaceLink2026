@@ -45,6 +45,10 @@ create table if not exists public.rooms (
 -- Admin can hide a listing from tenants without suspending the landlord.
 alter table public.rooms add column if not exists is_hidden boolean not null default false;
 
+-- Map pin for the room (optional).
+alter table public.rooms add column if not exists latitude  double precision check (latitude  between -90  and 90);
+alter table public.rooms add column if not exists longitude double precision check (longitude between -180 and 180);
+
 create table if not exists public.beds (
   id      uuid primary key default gen_random_uuid(),
   room_id uuid not null references public.rooms(id) on delete cascade,
