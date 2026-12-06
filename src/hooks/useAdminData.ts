@@ -105,90 +105,95 @@ export function useAdminData() {
   const mounted = useRef(true);
 
   const load = useCallback(async () => {
-    const [profilesRes, roomsRes, invoicesRes, auditRes] = await Promise.all([
-      supabase
-        .from('profiles')
-        .select('id, full_name, email, mobile, role, property_name, status, created_at')
-        .order('created_at', { ascending: false }),
-      supabase
-        .from('rooms')
-        .select('id, name, short_label, location, rate, landlord_id, beds(status)')
-        .order('created_at', { ascending: false }),
-      supabase
-        .from('invoices')
-        .select('invoice_no, landlord_id, tenant_name, bed_label, due_date, billed, paid, status, created_at')
-        .order('created_at', { ascending: false })
-        .limit(500),
-      supabase
-        .from('audit_log')
-        .select('id, actor_name, action, target_name, detail, created_at')
-        .order('created_at', { ascending: false })
-        .limit(100),
-    ]);
-    if (!mounted.current) return;
+    try {
+      const [profilesRes, roomsRes, invoicesRes, auditRes] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('id, full_name, email, mobile, role, property_name, status, created_at')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('rooms')
+          .select('id, name, short_label, location, rate, landlord_id, beds(status)')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('invoices')
+          .select('invoice_no, landlord_id, tenant_name, bed_label, due_date, billed, paid, status, created_at')
+          .order('created_at', { ascending: false })
+          .limit(500),
+        supabase
+          .from('audit_log')
+          .select('id, actor_name, action, target_name, detail, created_at')
+          .order('created_at', { ascending: false })
+          .limit(100),
+      ]);
+      if (!mounted.current) return;
 
-    const firstError = profilesRes.error || roomsRes.error || invoicesRes.error || auditRes.error;
-    setError(firstError ? firstError.message : null);
+      const firstError = profilesRes.error || roomsRes.error || invoicesRes.error || auditRes.error;
+      setError(firstError ? firstError.message : null);
 
-    const profiles = (profilesRes.data ?? []) as ProfileRow[];
-    const userList: AdminUser[] = profiles.map((p) => ({
-      id: p.id,
-      fullName: p.full_name,
-      email: p.email,
-      mobile: p.mobile,
-      role: p.role,
-      propertyName: p.property_name,
-      status: p.status,
-      createdAt: p.created_at,
-    }));
-    setUsers(userList);
+      const profiles = (profilesRes.data ?? []) as ProfileRow[];
+      const userList: AdminUser[] = profiles.map((p) => ({
+        id: p.id,
+        fullName: p.full_name,
+        email: p.email,
+        mobile: p.mobile,
+        role: p.role,
+        propertyName: p.property_name,
+        status: p.status,
+        createdAt: p.created_at,
+      }));
+      setUsers(userList);
 
-    const byId = new Map(userList.map((u) => [u.id, u]));
-    setProperties(
-      ((roomsRes.data ?? []) as unknown as RoomRow[]).map((r) => {
-        const beds = r.beds ?? [];
-        const landlord = byId.get(r.landlord_id);
-        return {
-          id: r.id,
-          name: r.name,
-          shortLabel: r.short_label,
-          location: r.location,
-          rate: r.rate,
-          landlordId: r.landlord_id,
-          landlordName: landlord?.propertyName || landlord?.fullName || 'Unknown landlord',
-          landlordStatus: landlord?.status ?? 'active',
-          available: beds.filter((b) => b.status === 'Available').length,
-          reserved: beds.filter((b) => b.status === 'Reserved').length,
-          occupied: beds.filter((b) => b.status === 'Occupied').length,
-        };
-      })
-    );
+      const byId = new Map(userList.map((u) => [u.id, u]));
+      setProperties(
+        ((roomsRes.data ?? []) as unknown as RoomRow[]).map((r) => {
+          const beds = r.beds ?? [];
+          const landlord = byId.get(r.landlord_id);
+          return {
+            id: r.id,
+            name: r.name,
+            shortLabel: r.short_label,
+            location: r.location,
+            rate: r.rate,
+            landlordId: r.landlord_id,
+            landlordName: landlord?.propertyName || landlord?.fullName || 'Unknown landlord',
+            landlordStatus: landlord?.status ?? 'active',
+            available: beds.filter((b) => b.status === 'Available').length,
+            reserved: beds.filter((b) => b.status === 'Reserved').length,
+            occupied: beds.filter((b) => b.status === 'Occupied').length,
+          };
+        })
+      );
 
-    setInvoices(
-      ((invoicesRes.data ?? []) as InvoiceRow[]).map((i) => ({
-        invoiceNo: i.invoice_no,
-        landlordId: i.landlord_id,
-        tenant: i.tenant_name,
-        bed: i.bed_label,
-        dueDate: i.due_date,
-        billed: i.billed,
-        paid: i.paid,
-        status: i.status,
-        createdAt: i.created_at,
-      }))
-    );
+      setInvoices(
+        ((invoicesRes.data ?? []) as InvoiceRow[]).map((i) => ({
+          invoiceNo: i.invoice_no,
+          landlordId: i.landlord_id,
+          tenant: i.tenant_name,
+          bed: i.bed_label,
+          dueDate: i.due_date,
+          billed: i.billed,
+          paid: i.paid,
+          status: i.status,
+          createdAt: i.created_at,
+        }))
+      );
 
-    setAudit(
-      ((auditRes.data ?? []) as AuditRow[]).map((a) => ({
-        id: a.id,
-        actor: a.actor_name,
-        action: a.action,
-        target: a.target_name,
-        detail: a.detail,
-        createdAt: a.created_at,
-      }))
-    );
-    setLoading(false);
+      setAudit(
+        ((auditRes.data ?? []) as AuditRow[]).map((a) => ({
+          id: a.id,
+          actor: a.actor_name,
+          action: a.action,
+          target: a.target_name,
+          detail: a.detail,
+          createdAt: a.created_at,
+        }))
+      );
+    } catch (e) {
+      if (mounted.current) setError(e instanceof Error ? e.message : 'Network error. Check your connection.');
+    } finally {
+      if (mounted.current) setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
