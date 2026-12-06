@@ -1,10 +1,42 @@
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
-import type { AdminProperty } from '../../hooks/useAdminData';
-import { Badge, DataTable, Panel, Th, inputClass, peso } from './ui';
+import { BedDouble, Search } from 'lucide-react';
+import type { ActionResult, AdminProperty } from '../../hooks/useAdminData';
+import { ActionButton, Badge, ConfirmDialog, DataTable, Panel, Th, inputClass, peso } from './ui';
 
-export function PropertiesTab({ properties }: { properties: AdminProperty[] }) {
+type Pending = { property: AdminProperty; kind: 'hide' | 'photo' } | null;
+
+function Thumb({ property }: { property: AdminProperty }) {
+  const [failed, setFailed] = useState(false);
+  if (!property.image || failed) {
+    return (
+      <div className="w-14 h-14 rounded bg-ice-tint flex items-center justify-center shrink-0" aria-label="No photo">
+        <BedDouble className="w-6 h-6 text-deep-cobalt/70" aria-hidden="true" />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={property.image}
+      alt={property.name}
+      onError={() => setFailed(true)}
+      className="w-14 h-14 rounded object-cover shrink-0"
+    />
+  );
+}
+
+export function PropertiesTab({
+  properties,
+  onSetHidden,
+  onClearPhoto,
+  showToast,
+}: {
+  properties: AdminProperty[];
+  onSetHidden: (roomId: string, hidden: boolean, reason?: string) => Promise<ActionResult>;
+  onClearPhoto: (roomId: string, reason?: string) => Promise<ActionResult>;
+  showToast: (message: string, tone?: 'info' | 'success') => void;
+}) {
   const [query, setQuery] = useState('');
+  const [pending, setPending] = useState<Pending>(null);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -17,10 +49,17 @@ export function PropertiesTab({ properties }: { properties: AdminProperty[] }) {
     );
   }, [properties, query]);
 
+  const run = async (result: Promise<ActionResult>, doneMessage: string) => {
+    const r = await result;
+    showToast(r.ok ? doneMessage : r.error, r.ok ? 'success' : 'info');
+  };
+
+  const showAgain = (p: AdminProperty) => run(onSetHidden(p.id, false), `${p.name} is visible to tenants again.`);
+
   return (
     <Panel
       title="Properties"
-      subtitle="Every room listed on the platform and how full it is"
+      subtitle="Every listed room. Hide a listing from tenants or remove a photo that breaks the rules."
       actions={
         <div className="relative">
           <Search
@@ -49,20 +88,26 @@ export function PropertiesTab({ properties }: { properties: AdminProperty[] }) {
             <Th>Beds (free · reserved · occupied)</Th>
             <Th>Occupancy</Th>
             <Th>Visibility</Th>
+            <Th right>Actions</Th>
           </>
         }
       >
         {rows.map((p) => {
           const total = p.available + p.reserved + p.occupied;
           const pct = total === 0 ? 0 : Math.round(((p.reserved + p.occupied) / total) * 100);
-          const live = p.landlordStatus === 'active';
+          const landlordLive = p.landlordStatus === 'active';
           return (
             <tr key={p.id} className="hover:bg-light-surface-container-low transition-colors duration-150">
               <td className="px-4 py-3">
-                <span className="block font-body text-[14px] font-medium text-light-on-surface">{p.name}</span>
-                <span className="block font-label text-[11px] font-semibold text-light-on-surface-variant">
-                  {p.location}
-                </span>
+                <div className="flex items-center gap-3">
+                  <Thumb property={p} />
+                  <div className="min-w-0">
+                    <span className="block font-body text-[14px] font-medium text-light-on-surface">{p.name}</span>
+                    <span className="block font-label text-[11px] font-semibold text-light-on-surface-variant">
+                      {p.location}
+                    </span>
+                  </div>
+                </div>
               </td>
               <td className="px-4 py-3 font-body text-[14px] text-light-on-surface-variant">{p.landlordName}</td>
               <td className="px-4 py-3 font-body text-[14px] tabular-nums text-light-on-surface whitespace-nowrap">
@@ -83,12 +128,62 @@ export function PropertiesTab({ properties }: { properties: AdminProperty[] }) {
                 </div>
               </td>
               <td className="px-4 py-3">
-                <Badge tone={live ? 'success' : 'warning'}>{live ? 'Live' : 'Hidden'}</Badge>
+                {p.hidden ? (
+                  <Badge tone="warning">Hidden by admin</Badge>
+                ) : landlordLive ? (
+                  <Badge tone="success">Live</Badge>
+                ) : (
+                  <Badge tone="warning">Landlord inactive</Badge>
+                )}
+              </td>
+              <td className="px-4 py-3 text-right whitespace-nowrap">
+                <div className="inline-flex gap-2">
+                  {p.hidden ? (
+                    <ActionButton variant="outline" onClick={() => void showAgain(p)}>
+                      Show to tenants
+                    </ActionButton>
+                  ) : (
+                    <ActionButton variant="danger" onClick={() => setPending({ property: p, kind: 'hide' })}>
+                      Hide
+                    </ActionButton>
+                  )}
+                  {p.image && (
+                    <ActionButton variant="outline" onClick={() => setPending({ property: p, kind: 'photo' })}>
+                      Remove photo
+                    </ActionButton>
+                  )}
+                </div>
               </td>
             </tr>
           );
         })}
       </DataTable>
+
+      <ConfirmDialog
+        open={pending !== null}
+        title={pending?.kind === 'photo' ? 'Remove room photo' : 'Hide listing from tenants'}
+        message={
+          pending?.kind === 'photo'
+            ? `The photo of ${pending.property.name} will be deleted and the landlord is asked to upload a new one.`
+            : pending
+              ? `${pending.property.name} will disappear from the tenant Bedspace Finder. Existing reservations are not affected. The landlord is notified by email.`
+              : ''
+        }
+        confirmLabel={pending?.kind === 'photo' ? 'Remove photo' : 'Hide listing'}
+        danger
+        askReason
+        onClose={() => setPending(null)}
+        onConfirm={async (reason) => {
+          if (!pending) return;
+          const { property, kind } = pending;
+          if (kind === 'photo') {
+            await run(onClearPhoto(property.id, reason), `Photo of ${property.name} removed.`);
+          } else {
+            await run(onSetHidden(property.id, true, reason), `${property.name} hidden from tenants.`);
+          }
+          setPending(null);
+        }}
+      />
     </Panel>
   );
 }

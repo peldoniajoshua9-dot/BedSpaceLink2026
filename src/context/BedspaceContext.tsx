@@ -79,6 +79,7 @@ interface BedRow {
 interface RoomRow {
   id: string;
   landlord_id: string;
+  is_hidden: boolean;
   name: string;
   short_label: string;
   location: string;
@@ -280,7 +281,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
       supabase
         .from('rooms')
         .select(
-          'id, landlord_id, name, short_label, location, policy, rate, deposit, image, fallback_image, base_match, tags, amenities, beds(id, code, status, bed_assignments(tenant_name))'
+          'id, landlord_id, is_hidden, name, short_label, location, policy, rate, deposit, image, fallback_image, base_match, tags, amenities, beds(id, code, status, bed_assignments(tenant_name))'
         )
         .order('created_at', { ascending: true }),
       supabase
@@ -379,6 +380,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
           id: row.id,
           roomId: row.id,
           landlordId: row.landlord_id,
+          hidden: row.is_hidden,
           title: row.name,
           location: row.location,
           policy: row.policy,

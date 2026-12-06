@@ -31,3 +31,9 @@ drop policy if exists "landlords delete own room photos" on storage.objects;
 create policy "landlords delete own room photos" on storage.objects
   for delete to authenticated
   using (bucket_id = 'room-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Admins may delete any room photo (used when they remove an inappropriate photo).
+drop policy if exists "admins delete room photos" on storage.objects;
+create policy "admins delete room photos" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'room-photos' and public.is_admin());

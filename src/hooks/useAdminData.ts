@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { removeRoomPhoto } from '../lib/roomPhotos';
 import type { AccountStatus, Role } from '../context/AuthContext';
 import type { InvoiceStatus } from '../types/bedspace';
 
@@ -16,6 +17,8 @@ export interface AdminUser {
 
 export interface AdminProperty {
   id: string;
+  image: string;
+  hidden: boolean;
   name: string;
   shortLabel: string;
   location: string;
@@ -62,6 +65,8 @@ interface ProfileRow {
 
 interface RoomRow {
   id: string;
+  image: string;
+  is_hidden: boolean;
   name: string;
   short_label: string;
   location: string;
@@ -113,7 +118,7 @@ export function useAdminData() {
           .order('created_at', { ascending: false }),
         supabase
           .from('rooms')
-          .select('id, name, short_label, location, rate, landlord_id, beds(status)')
+          .select('id, image, is_hidden, name, short_label, location, rate, landlord_id, beds(status)')
           .order('created_at', { ascending: false }),
         supabase
           .from('invoices')
@@ -151,6 +156,8 @@ export function useAdminData() {
           const landlord = byId.get(r.landlord_id);
           return {
             id: r.id,
+            image: r.image,
+            hidden: r.is_hidden,
             name: r.name,
             shortLabel: r.short_label,
             location: r.location,
@@ -235,5 +242,33 @@ export function useAdminData() {
     [load]
   );
 
-  return { users, properties, invoices, audit, loading, error, reload: load, act };
+  const setRoomHidden = useCallback(
+    async (roomId: string, hidden: boolean, reason = ''): Promise<ActionResult> => {
+      const { error: rpcError } = await supabase.rpc('set_room_hidden', {
+        p_room: roomId,
+        p_hidden: hidden,
+        p_reason: reason,
+      });
+      if (rpcError) return { ok: false, error: rpcError.message };
+      await load();
+      return { ok: true };
+    },
+    [load]
+  );
+
+  const clearRoomPhoto = useCallback(
+    async (roomId: string, reason = ''): Promise<ActionResult> => {
+      const { data, error: rpcError } = await supabase.rpc('clear_room_photo', {
+        p_room: roomId,
+        p_reason: reason,
+      });
+      if (rpcError) return { ok: false, error: rpcError.message };
+      if (typeof data === 'string' && data) void removeRoomPhoto(data);
+      await load();
+      return { ok: true };
+    },
+    [load]
+  );
+
+  return { users, properties, invoices, audit, loading, error, reload: load, act, setRoomHidden, clearRoomPhoto };
 }

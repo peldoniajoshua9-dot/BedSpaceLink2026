@@ -11,13 +11,13 @@ const NAV_ITEMS: {
 }[] = [
   { id: 'finder', label: 'Bedspace Finder', Icon: Search },
   { id: 'landlord', label: 'Landlord Console', Icon: Building2 },
-  { id: 'admin', label: 'Admin & Verify', Icon: ShieldCheck },
+  { id: 'admin', label: 'Admin Dashboard', Icon: ShieldCheck },
 ];
 
 const ROLE_DESCRIPTION: Record<Role, string> = {
   tenant: 'Tenant',
   landlord: 'Verified Landlord',
-  admin: 'Compliance & Audit',
+  admin: 'Platform Administrator',
 };
 
 function getInitials(fullName: string): string {

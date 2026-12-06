@@ -46,7 +46,7 @@ export interface RegisterInput {
 export const ROLE_SCREENS: Record<Role, ActiveScreen[]> = {
   tenant: ['finder'],
   landlord: ['landlord'],
-  admin: ['admin', 'landlord', 'finder'],
+  admin: ['admin'],
 };
 
 export const ROLE_LABEL: Record<Role, string> = {

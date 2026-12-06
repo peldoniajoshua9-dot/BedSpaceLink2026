@@ -42,6 +42,9 @@ create table if not exists public.rooms (
   created_at     timestamptz not null default now()
 );
 
+-- Admin can hide a listing from tenants without suspending the landlord.
+alter table public.rooms add column if not exists is_hidden boolean not null default false;
+
 create table if not exists public.beds (
   id      uuid primary key default gen_random_uuid(),
   room_id uuid not null references public.rooms(id) on delete cascade,
@@ -169,7 +172,8 @@ create policy profiles_select on public.profiles for select to authenticated
 
 drop policy if exists rooms_select on public.rooms;
 create policy rooms_select on public.rooms for select to authenticated
-  using (landlord_id = auth.uid() or public.is_admin() or public.landlord_is_active(landlord_id));
+  using (landlord_id = auth.uid() or public.is_admin()
+         or (not is_hidden and public.landlord_is_active(landlord_id)));
 drop policy if exists rooms_insert on public.rooms;
 create policy rooms_insert on public.rooms for insert to authenticated
   with check (landlord_id = auth.uid() and public.is_active_landlord());
@@ -272,13 +276,13 @@ declare
   v_rec  public.receipts;
 begin
   select * into v_me from public.profiles where id = auth.uid() and status = 'active';
-  if not found or v_me.role not in ('tenant','admin') then raise exception 'Only tenants can reserve a bedspace.'; end if;
+  if not found or v_me.role <> 'tenant' then raise exception 'Only tenants can reserve a bedspace.'; end if;
   if p_amount is null or p_amount < 1 then raise exception 'Enter a valid deposit amount.'; end if;
 
   select * into v_bed from public.beds where id = p_bed_id for update;
   if not found then raise exception 'Bedspace not found.'; end if;
   select * into v_room from public.rooms where id = v_bed.room_id;
-  if not public.landlord_is_active(v_room.landlord_id) then raise exception 'Bedspace not found.'; end if;
+  if v_room.is_hidden or not public.landlord_is_active(v_room.landlord_id) then raise exception 'Bedspace not found.'; end if;
   if v_bed.status <> 'Available' then raise exception 'This bedspace is no longer available.'; end if;
 
   v_paid  := least(v_room.rate, p_amount);
@@ -324,7 +328,7 @@ declare
   v_rec public.receipts;
 begin
   select * into v_inv from public.invoices where invoice_no = p_invoice_no for update;
-  if not found or not (v_inv.landlord_id = auth.uid() or public.is_admin()) then
+  if not found or v_inv.landlord_id <> auth.uid() then
     raise exception 'Invoice not found.';
   end if;
   if p_amount is null or p_amount < 1 then raise exception 'Enter a valid amount.'; end if;
@@ -361,7 +365,7 @@ declare
   v_next text;
 begin
   select b.* into v_bed from public.beds b join public.rooms r on r.id = b.room_id
-   where b.id = p_bed_id and (r.landlord_id = auth.uid() or public.is_admin()) for update of b;
+   where b.id = p_bed_id and r.landlord_id = auth.uid() for update of b;
   if not found then raise exception 'Bedspace not found.'; end if;
 
   v_next := case v_bed.status when 'Available' then 'Reserved' when 'Reserved' then 'Occupied' else 'Available' end;
@@ -382,7 +386,7 @@ returns integer language plpgsql security definer set search_path = public as $$
 declare
   v_count integer;
 begin
-  if not (public.is_active_landlord() or public.is_admin()) then raise exception 'Not allowed.'; end if;
+  if not public.is_active_landlord() then raise exception 'Only landlords can generate invoices.'; end if;
 
   with ins as (
     insert into public.invoices (landlord_id, tenant_id, tenant_name, bed_id, bed_label, due_date, billed, paid, status)
@@ -390,7 +394,7 @@ begin
       from public.beds b
       join public.rooms r on r.id = b.room_id
       join public.bed_assignments a on a.bed_id = b.id
-     where b.status = 'Occupied' and (r.landlord_id = auth.uid() or public.is_admin())
+     where b.status = 'Occupied' and r.landlord_id = auth.uid()
     on conflict (bed_id, due_date) where bed_id is not null do nothing
     returning landlord_id
   )
@@ -463,6 +467,56 @@ begin
     || case when coalesce(trim(p_reason), '') <> '' then ' Reason: ' || trim(p_reason) else '' end);
 end $$;
 
+-- Admin hides a listing from tenants (or brings it back).
+create or replace function public.set_room_hidden(p_room uuid, p_hidden boolean, p_reason text default '')
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_room   public.rooms;
+  v_actor  text;
+  v_reason text := coalesce(trim(p_reason), '');
+begin
+  if not public.is_admin() then raise exception 'Not allowed.'; end if;
+  select * into v_room from public.rooms where id = p_room for update;
+  if not found then raise exception 'Room not found.'; end if;
+  if v_room.is_hidden = p_hidden then return; end if;
+
+  select full_name into v_actor from public.profiles where id = auth.uid();
+  update public.rooms set is_hidden = p_hidden where id = p_room;
+  insert into public.audit_log (actor_id, actor_name, action, target_id, target_name, detail)
+  values (auth.uid(), v_actor, case when p_hidden then 'Hid listing' else 'Restored listing' end,
+          v_room.landlord_id, v_room.name, v_reason);
+  insert into public.notifications (recipient_id, channel, body)
+  values (v_room.landlord_id, 'Email',
+    case when p_hidden
+      then 'Your listing ' || v_room.name || ' was hidden from tenants by an admin.'
+      else 'Your listing ' || v_room.name || ' is visible to tenants again.' end
+    || case when v_reason <> '' then ' Reason: ' || v_reason else '' end);
+end $$;
+
+-- Admin removes a room's photo. Returns the old photo address so the file can be deleted.
+create or replace function public.clear_room_photo(p_room uuid, p_reason text default '')
+returns text language plpgsql security definer set search_path = public as $$
+declare
+  v_room   public.rooms;
+  v_actor  text;
+  v_reason text := coalesce(trim(p_reason), '');
+begin
+  if not public.is_admin() then raise exception 'Not allowed.'; end if;
+  select * into v_room from public.rooms where id = p_room for update;
+  if not found then raise exception 'Room not found.'; end if;
+  if v_room.image = '' then return ''; end if;
+
+  select full_name into v_actor from public.profiles where id = auth.uid();
+  update public.rooms set image = '' where id = p_room;
+  insert into public.audit_log (actor_id, actor_name, action, target_id, target_name, detail)
+  values (auth.uid(), v_actor, 'Removed room photo', v_room.landlord_id, v_room.name, v_reason);
+  insert into public.notifications (recipient_id, channel, body)
+  values (v_room.landlord_id, 'Email',
+    'The photo of ' || v_room.name || ' was removed by an admin. Please upload a new one.'
+    || case when v_reason <> '' then ' Reason: ' || v_reason else '' end);
+  return v_room.image;
+end $$;
+
 create or replace function public.mark_notifications_read() returns void
 language sql security definer set search_path = public as $$
   update public.notifications set read = true where recipient_id = auth.uid() and not read;
@@ -484,6 +538,8 @@ revoke all on function public.cycle_bed_status(uuid)                   from publ
 revoke all on function public.generate_monthly_invoices(date)          from public;
 revoke all on function public.verify_landlord(uuid)                    from public;
 revoke all on function public.set_account_status(uuid, text, text)     from public;
+revoke all on function public.set_room_hidden(uuid, boolean, text)     from public;
+revoke all on function public.clear_room_photo(uuid, text)             from public;
 revoke all on function public.mark_notifications_read()                from public;
 revoke all on function public.send_test_alert()                        from public;
 grant execute on function public.reserve_bed(uuid, integer, text, text) to authenticated;
@@ -492,6 +548,8 @@ grant execute on function public.cycle_bed_status(uuid)                 to authe
 grant execute on function public.generate_monthly_invoices(date)        to authenticated;
 grant execute on function public.verify_landlord(uuid)                  to authenticated;
 grant execute on function public.set_account_status(uuid, text, text)   to authenticated;
+grant execute on function public.set_room_hidden(uuid, boolean, text)   to authenticated;
+grant execute on function public.clear_room_photo(uuid, text)           to authenticated;
 grant execute on function public.mark_notifications_read()              to authenticated;
 grant execute on function public.send_test_alert()                      to authenticated;
 grant execute on function public.has_admin()                            to anon, authenticated;

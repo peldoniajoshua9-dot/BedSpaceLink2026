@@ -19,6 +19,8 @@ export interface Listing {
   roomId?: string;
   /** Owner of the room (the landlord's user id). */
   landlordId?: string;
+  /** True when an admin has hidden this listing from tenants. */
+  hidden?: boolean;
   title: string;
   location: string;
   policy: RoomPolicy;

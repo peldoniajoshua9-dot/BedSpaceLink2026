@@ -28,7 +28,7 @@ export function OverviewTab({
     const tenants = users.filter((u) => u.role === 'tenant').length;
     const landlords = users.filter((u) => u.role === 'landlord');
     const pending = landlords.filter((u) => u.status === 'pending');
-    const live = properties.filter((p) => p.landlordStatus === 'active');
+    const live = properties.filter((p) => p.landlordStatus === 'active' && !p.hidden);
     const beds = live.reduce(
       (acc, p) => ({
         available: acc.available + p.available,

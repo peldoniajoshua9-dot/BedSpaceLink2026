@@ -73,8 +73,13 @@ export function MyRoomsPanel() {
         <ul className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {myListings.map((room) => (
             <li key={room.id} className="rounded-md border border-light-outline-variant overflow-hidden flex flex-col">
-              <div className="h-36 bg-light-surface-container-low">
+              <div className="h-36 bg-light-surface-container-low relative">
                 <RoomThumbnail listing={room} />
+                {room.hidden && (
+                  <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-light-warning-container text-light-on-warning-container font-label text-[11px] font-semibold">
+                    Hidden from tenants by admin
+                  </span>
+                )}
               </div>
               <div className="p-3 flex flex-col gap-2 flex-1">
                 <div>
