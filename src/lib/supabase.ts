@@ -11,8 +11,19 @@ export const missingEnvVars: string[] = [
   ...(anonKey ? [] : ['VITE_SUPABASE_ANON_KEY']),
 ];
 
+// Normally the login is saved for the whole browser, so every tab of the site shares it.
+// For testing several roles at once, set VITE_PER_TAB_LOGIN=true in .env.local: each tab then
+// keeps its own login, and closing the tab signs you out.
+const perTabLogin = (import.meta.env.VITE_PER_TAB_LOGIN as string | undefined) === 'true';
+
+const authOptions = {
+  persistSession: true,
+  autoRefreshToken: true,
+  ...(perTabLogin ? { storage: window.sessionStorage } : {}),
+};
+
 // Falls back to placeholders so the app can render a "not configured" screen
 // instead of crashing on import.
 export const supabase = createClient(url || 'http://localhost:54321', anonKey || 'missing-anon-key', {
-  auth: { persistSession: true, autoRefreshToken: true },
+  auth: authOptions,
 });
