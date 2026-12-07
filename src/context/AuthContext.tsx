@@ -28,6 +28,8 @@ export interface AuthUser {
   mobile: string;
   propertyName?: string;
   status: AccountStatus;
+  /** An admin has confirmed this email address. */
+  emailConfirmed: boolean;
   createdAt: string;
 }
 
@@ -61,7 +63,8 @@ export function screensFor(user: Pick<AuthUser, 'role' | 'status'>): ActiveScree
 }
 
 /** Active accounts, plus landlords waiting for verification (they sign in to upload their documents). */
-function canEnter(user: Pick<AuthUser, 'role' | 'status'>): boolean {
+function canEnter(user: Pick<AuthUser, 'role' | 'status' | 'emailConfirmed'>): boolean {
+  if (!user.emailConfirmed) return false;
   return user.status === 'active' || (user.role === 'landlord' && user.status === 'pending');
 }
 
@@ -108,6 +111,7 @@ interface ProfileRow {
   role: Role;
   property_name: string | null;
   status: AccountStatus;
+  email_confirmed: boolean;
   created_at: string;
 }
 
@@ -120,6 +124,7 @@ function toAuthUser(p: ProfileRow): AuthUser {
     mobile: p.mobile,
     propertyName: p.property_name ?? undefined,
     status: p.status,
+    emailConfirmed: p.email_confirmed,
     createdAt: p.created_at,
   };
 }
@@ -127,7 +132,7 @@ function toAuthUser(p: ProfileRow): AuthUser {
 async function fetchProfile(userId: string): Promise<AuthUser | null> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, email, mobile, role, property_name, status, created_at')
+    .select('id, full_name, email, mobile, role, property_name, status, email_confirmed, created_at')
     .eq('id', userId)
     .maybeSingle();
   if (error || !data) return null;
@@ -240,7 +245,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error || !data.user) {
       if (error && /confirm/i.test(error.message)) {
-        return { ok: false, error: 'Please confirm your email address first, then sign in.' };
+        return { ok: false, error: 'Your email address has not been confirmed by an admin yet.' };
       }
       const count = (attempt?.count ?? 0) + 1;
       failedAttempts.current.set(email, {
@@ -260,6 +265,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return {
         ok: false,
         error: `This account is registered as ${ROLE_LABEL[profile.role]}. Select the ${ROLE_LABEL[profile.role]} role to sign in.`,
+      };
+    }
+    if (!profile.emailConfirmed) {
+      await supabase.auth.signOut();
+      return {
+        ok: false,
+        error: 'Your email address has not been confirmed by an admin yet. You can sign in once it is confirmed.',
       };
     }
     if (!canEnter(profile)) {
@@ -342,6 +354,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           mobile: input.mobile.trim(),
           propertyName: input.role === 'landlord' ? propertyName : undefined,
           status: input.role === 'landlord' ? 'pending' : 'active',
+          emailConfirmed: input.role === 'admin',
           createdAt: new Date().toISOString(),
         },
       };

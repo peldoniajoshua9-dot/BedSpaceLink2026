@@ -47,6 +47,7 @@ export function OverviewTab({
       landlords: landlords.length,
       verifiedLandlords: landlords.filter((u) => u.status === 'active').length,
       pending,
+      unconfirmed: users.filter((u) => !u.emailConfirmed),
       suspended: users.filter((u) => u.status === 'suspended').length,
       liveProperties: live.length,
       beds,
@@ -93,6 +94,34 @@ export function OverviewTab({
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <div className="flex flex-col gap-6">
+        <Panel
+          title="Email confirmations"
+          subtitle="New accounts cannot sign in until you confirm their email"
+        >
+          {stats.unconfirmed.length === 0 ? (
+            <p className="p-6 text-center font-body text-[14px] text-light-on-surface-variant">
+              Every account has a confirmed email.
+            </p>
+          ) : (
+            <ul className="divide-y divide-light-outline-variant">
+              {stats.unconfirmed.slice(0, 5).map((u) => (
+                <li key={u.id} className="p-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="block font-body text-[14px] font-medium text-light-on-surface truncate">
+                      {displayName(u)}
+                    </span>
+                    <span className="block font-label text-[11px] font-semibold text-light-on-surface-variant truncate">
+                      {u.role} · {u.email}
+                    </span>
+                  </div>
+                  <ActionButton onClick={() => onAction(u, 'confirm_email')}>Confirm email</ActionButton>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
         <Panel
           title="Needs attention"
           subtitle="Landlord applications waiting for your decision"
@@ -128,6 +157,7 @@ export function OverviewTab({
             </ul>
           )}
         </Panel>
+        </div>
 
         <div className="flex flex-col gap-6">
           <Panel title="Bed status" subtitle="Across verified landlords' listings">

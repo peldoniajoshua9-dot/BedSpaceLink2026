@@ -12,6 +12,7 @@ export interface AdminUser {
   role: Role;
   propertyName: string | null;
   status: AccountStatus;
+  emailConfirmed: boolean;
   createdAt: string;
 }
 
@@ -68,6 +69,7 @@ interface ProfileRow {
   role: Role;
   property_name: string | null;
   status: AccountStatus;
+  email_confirmed: boolean;
   created_at: string;
 }
 
@@ -112,7 +114,7 @@ interface AuditRow {
   created_at: string;
 }
 
-export type AccountAction = 'verify' | 'reject' | 'suspend' | 'reactivate';
+export type AccountAction = 'verify' | 'reject' | 'suspend' | 'reactivate' | 'confirm_email' | 'send_reset';
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
 /** Platform-wide data for the admin dashboard, kept fresh with Realtime. */
@@ -131,7 +133,7 @@ export function useAdminData() {
       const [profilesRes, roomsRes, invoicesRes, auditRes, docsRes] = await Promise.all([
         supabase
           .from('profiles')
-          .select('id, full_name, email, mobile, role, property_name, status, created_at')
+          .select('id, full_name, email, mobile, role, property_name, status, email_confirmed, created_at')
           .order('created_at', { ascending: false }),
         supabase
           .from('rooms')
@@ -163,6 +165,7 @@ export function useAdminData() {
         role: p.role,
         propertyName: p.property_name,
         status: p.status,
+        emailConfirmed: p.email_confirmed,
         createdAt: p.created_at,
       }));
       setUsers(userList);
@@ -253,16 +256,40 @@ export function useAdminData() {
     };
   }, [load]);
 
+  const usersRef = useRef<AdminUser[]>([]);
+  usersRef.current = users;
+
   const act = useCallback(
     async (userId: string, action: AccountAction, reason = ''): Promise<ActionResult> => {
+      if (action === 'send_reset') {
+        const target = usersRef.current.find((u) => u.id === userId);
+        if (!target) return { ok: false, error: 'Account not found.' };
+        // The reset email is sent from the admin's browser; the link brings the person back to this site.
+        const { error: sendError } = await supabase.auth.resetPasswordForEmail(target.email, {
+          redirectTo: window.location.origin,
+        });
+        if (sendError) {
+          const limited = /rate|too many|seconds|limit/i.test(sendError.message);
+          return {
+            ok: false,
+            error: limited ? 'Too many emails sent. Wait a few minutes and try again.' : sendError.message,
+          };
+        }
+        await supabase.rpc('log_password_reset_sent', { p_profile_id: userId });
+        await load();
+        return { ok: true };
+      }
+
       const { error: rpcError } =
         action === 'verify'
           ? await supabase.rpc('verify_landlord', { p_profile_id: userId })
-          : await supabase.rpc('set_account_status', {
-              p_profile_id: userId,
-              p_status: action === 'reject' ? 'rejected' : action === 'suspend' ? 'suspended' : 'active',
-              p_reason: reason,
-            });
+          : action === 'confirm_email'
+            ? await supabase.rpc('confirm_email', { p_profile_id: userId })
+            : await supabase.rpc('set_account_status', {
+                p_profile_id: userId,
+                p_status: action === 'reject' ? 'rejected' : action === 'suspend' ? 'suspended' : 'active',
+                p_reason: reason,
+              });
       if (rpcError) return { ok: false, error: rpcError.message };
       await load();
       return { ok: true };

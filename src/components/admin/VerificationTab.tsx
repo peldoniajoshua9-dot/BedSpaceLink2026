@@ -79,6 +79,11 @@ export function VerificationTab({
               <span className="block font-label text-[11px] font-semibold text-light-on-surface-variant">
                 {u.fullName}
               </span>
+              {!u.emailConfirmed && (
+                <span className="mt-1 inline-block">
+                  <Badge tone="warning">Email not confirmed</Badge>
+                </span>
+              )}
             </td>
             <td className="px-4 py-3 font-body text-[13px] text-light-on-surface-variant">
               <span className="block">{u.email}</span>
@@ -102,7 +107,10 @@ export function VerificationTab({
             </td>
             <td className="px-4 py-3 text-right whitespace-nowrap">
               <div className="inline-flex gap-2">
-                {u.status === 'pending' && (
+                {!u.emailConfirmed && (
+                  <ActionButton onClick={() => onAction(u, 'confirm_email')}>Confirm email</ActionButton>
+                )}
+                {u.emailConfirmed && u.status === 'pending' && (
                   <>
                     <ActionButton disabled={docCount(u.id) < 2} onClick={() => onAction(u, 'verify')}>
                       Verify
@@ -112,17 +120,17 @@ export function VerificationTab({
                     </ActionButton>
                   </>
                 )}
-                {u.status === 'rejected' && (
+                {u.emailConfirmed && u.status === 'rejected' && (
                   <ActionButton disabled={docCount(u.id) < 2} onClick={() => onAction(u, 'verify')}>
                     Approve
                   </ActionButton>
                 )}
-                {u.status === 'active' && (
+                {u.emailConfirmed && u.status === 'active' && (
                   <ActionButton variant="danger" onClick={() => onAction(u, 'suspend')}>
                     Suspend
                   </ActionButton>
                 )}
-                {u.status === 'suspended' && (
+                {u.emailConfirmed && u.status === 'suspended' && (
                   <ActionButton variant="outline" onClick={() => onAction(u, 'reactivate')}>
                     Reactivate
                   </ActionButton>

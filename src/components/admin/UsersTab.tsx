@@ -107,6 +107,11 @@ export function UsersTab({
                   {u.email}
                   {u.role === 'landlord' && u.propertyName ? ` · ${u.propertyName}` : ''}
                 </span>
+                {!u.emailConfirmed && (
+                  <span className="mt-1 inline-block">
+                    <Badge tone="warning">Email not confirmed</Badge>
+                  </span>
+                )}
               </td>
               <td className="px-4 py-3">
                 <Badge tone={u.role === 'admin' ? 'primary' : 'neutral'}>{ROLE_LABEL[u.role]}</Badge>
@@ -120,21 +125,31 @@ export function UsersTab({
               <td className="px-4 py-3">
                 <Badge tone={STATUS_TONE[u.status]}>{u.status[0].toUpperCase() + u.status.slice(1)}</Badge>
               </td>
-              <td className="px-4 py-3 text-right whitespace-nowrap">
+              <td className="px-4 py-3 text-right">
                 {u.role === 'admin' || isSelf ? (
                   <span className="font-label text-[11px] text-light-on-surface-variant">—</span>
-                ) : u.status === 'active' ? (
-                  <ActionButton variant="danger" onClick={() => onAction(u, 'suspend')}>
-                    Suspend
-                  </ActionButton>
-                ) : u.status === 'suspended' ? (
-                  <ActionButton variant="outline" onClick={() => onAction(u, 'reactivate')}>
-                    Reactivate
-                  </ActionButton>
-                ) : u.status === 'pending' ? (
-                  <ActionButton onClick={() => onAction(u, 'verify')}>Verify</ActionButton>
                 ) : (
-                  <ActionButton onClick={() => onAction(u, 'verify')}>Approve</ActionButton>
+                  <div className="inline-flex flex-wrap justify-end gap-2">
+                    {!u.emailConfirmed && (
+                      <ActionButton onClick={() => onAction(u, 'confirm_email')}>Confirm email</ActionButton>
+                    )}
+                    <ActionButton variant="outline" onClick={() => onAction(u, 'send_reset')}>
+                      Send reset link
+                    </ActionButton>
+                    {u.status === 'active' ? (
+                      <ActionButton variant="danger" onClick={() => onAction(u, 'suspend')}>
+                        Suspend
+                      </ActionButton>
+                    ) : u.status === 'suspended' ? (
+                      <ActionButton variant="outline" onClick={() => onAction(u, 'reactivate')}>
+                        Reactivate
+                      </ActionButton>
+                    ) : (
+                      <ActionButton onClick={() => onAction(u, 'verify')}>
+                        {u.status === 'pending' ? 'Verify' : 'Approve'}
+                      </ActionButton>
+                    )}
+                  </div>
                 )}
               </td>
             </tr>

@@ -129,15 +129,15 @@ export function LoginView() {
     const createdEmail = result.user.email;
     if (regRole === 'landlord') {
       setNotice(
-        'Landlord account created. Sign in as Landlord to upload your business permit and government ID for admin review.'
+        'Landlord account created. An admin will confirm your email address first. After that, sign in to upload your business permit and government ID.'
       );
-      showToast('Account created. Sign in to upload your verification documents.', 'success');
+      showToast('Account created. Waiting for an admin to confirm your email.', 'success');
     } else if (regRole === 'admin') {
       setNotice('Admin account created. Sign in as Admin to continue.');
       showToast('Admin account created.', 'success');
     } else {
-      setNotice('Account created. You can sign in now.');
-      showToast(`Welcome, ${result.user.fullName}! Your account is ready.`, 'success');
+      setNotice('Account created. An admin will confirm your email address, then you can sign in.');
+      showToast(`Thanks, ${result.user.fullName}! Waiting for an admin to confirm your email.`, 'success');
     }
 
     setRole(regRole);

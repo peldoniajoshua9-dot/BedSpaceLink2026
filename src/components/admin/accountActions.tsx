@@ -2,11 +2,13 @@ import { useCallback, useState } from 'react';
 import type { ActionResult, AccountAction, AdminUser } from '../../hooks/useAdminData';
 import { ConfirmDialog } from './ui';
 
-const COPY: Record<AccountAction, { title: string; confirm: string; danger: boolean; reason: boolean }> = {
-  verify: { title: 'Verify landlord', confirm: 'Verify', danger: false, reason: false },
-  reject: { title: 'Reject application', confirm: 'Reject', danger: true, reason: true },
-  suspend: { title: 'Suspend account', confirm: 'Suspend', danger: true, reason: true },
-  reactivate: { title: 'Reactivate account', confirm: 'Reactivate', danger: false, reason: false },
+const COPY: Record<AccountAction, { title: string; confirm: string; danger: boolean; reason: boolean; ask: boolean }> = {
+  verify: { title: 'Verify landlord', confirm: 'Verify', danger: false, reason: false, ask: false },
+  reject: { title: 'Reject application', confirm: 'Reject', danger: true, reason: true, ask: true },
+  suspend: { title: 'Suspend account', confirm: 'Suspend', danger: true, reason: true, ask: true },
+  reactivate: { title: 'Reactivate account', confirm: 'Reactivate', danger: false, reason: false, ask: false },
+  confirm_email: { title: 'Confirm email', confirm: 'Confirm', danger: false, reason: false, ask: false },
+  send_reset: { title: 'Send password reset link', confirm: 'Send link', danger: false, reason: false, ask: true },
 };
 
 function displayName(u: AdminUser): string {
@@ -24,6 +26,8 @@ function dialogMessage(user: AdminUser, action: AccountAction): string {
       } until reactivated.`;
     case 'reactivate':
       return `${name} will be able to sign in again.`;
+    case 'send_reset':
+      return `A link to choose a new password is emailed to ${user.email}. The old password keeps working until they use it.`;
     default:
       return `${name} will be able to sign in and publish listings.`;
   }
@@ -49,6 +53,8 @@ export function useAccountActions(
         reject: `${name}'s application was rejected.`,
         suspend: `${name} suspended.`,
         reactivate: `${name} reactivated.`,
+        confirm_email: `${name}'s email confirmed. They can sign in now.`,
+        send_reset: `Password reset link sent to ${user.email}.`,
       };
       showToast(done[action], 'success');
     },
@@ -57,7 +63,7 @@ export function useAccountActions(
 
   const request = useCallback(
     (user: AdminUser, action: AccountAction) => {
-      if (COPY[action].reason || COPY[action].danger) setPending({ user, action });
+      if (COPY[action].ask) setPending({ user, action });
       else void run(user, action);
     },
     [run]

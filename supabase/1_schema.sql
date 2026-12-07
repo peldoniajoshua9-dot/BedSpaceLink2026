@@ -22,6 +22,19 @@ create table if not exists public.profiles (
 alter table public.profiles drop constraint if exists profiles_status_check;
 alter table public.profiles add constraint profiles_status_check
   check (status in ('active','pending','rejected','suspended'));
+-- An admin confirms each new account's email address before the person can sign in.
+-- Accounts that existed before this column are treated as confirmed (one-time backfill).
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+     where table_schema = 'public' and table_name = 'profiles' and column_name = 'email_confirmed'
+  ) then
+    alter table public.profiles add column email_confirmed boolean not null default false;
+    update public.profiles set email_confirmed = true;
+  end if;
+end $$;
+
 -- Only one admin can ever exist.
 create unique index if not exists one_admin_only on public.profiles (role) where role = 'admin';
 
@@ -149,12 +162,12 @@ $$;
 
 create or replace function public.is_active_landlord() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and role = 'landlord' and status = 'active');
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'landlord' and status = 'active' and email_confirmed);
 $$;
 
 create or replace function public.is_pending_landlord() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and role = 'landlord' and status = 'pending');
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'landlord' and status = 'pending' and email_confirmed);
 $$;
 
 create or replace function public.landlord_is_active(p_id uuid) returns boolean
@@ -273,18 +286,20 @@ begin
     raise exception 'Enter your property or dormitory name.';
   end if;
 
-  insert into public.profiles (id, full_name, email, mobile, role, property_name, status)
+  insert into public.profiles (id, full_name, email, mobile, role, property_name, status, email_confirmed)
   values (
     new.id, v_name, lower(new.email),
     coalesce(new.raw_user_meta_data->>'mobile', ''),
     v_role,
     case when v_role = 'landlord' then v_prop end,
-    case when v_role = 'landlord' then 'pending' else 'active' end
+    case when v_role = 'landlord' then 'pending' else 'active' end,
+    (v_role = 'admin')
   );
 
-  if v_role = 'landlord' then
+  if v_role <> 'admin' then
     insert into public.notifications (recipient_id, channel, body)
-    select id, 'Email', 'New landlord registration ' || v_prop || ' queued for verification.'
+    select id, 'Email',
+           'New ' || v_role || ' account ' || coalesce(v_prop, v_name) || ' is waiting for email confirmation.'
     from public.profiles where role = 'admin';
   end if;
   return new;
@@ -311,7 +326,7 @@ declare
   v_inv  public.invoices;
   v_rec  public.receipts;
 begin
-  select * into v_me from public.profiles where id = auth.uid() and status = 'active';
+  select * into v_me from public.profiles where id = auth.uid() and status = 'active' and email_confirmed;
   if not found or v_me.role <> 'tenant' then raise exception 'Only tenants can reserve a bedspace.'; end if;
   if p_amount is null or p_amount < 1 then raise exception 'Enter a valid deposit amount.'; end if;
 
@@ -668,6 +683,46 @@ language sql stable security definer set search_path = public as $$
    order by r.name, b.code;
 $$;
 
+-- Admin confirms an account's email address so the person can sign in.
+create or replace function public.confirm_email(p_profile_id uuid)
+returns void language plpgsql security definer set search_path = public, auth as $$
+declare
+  v_target public.profiles;
+  v_actor  text;
+begin
+  if not public.is_admin() then raise exception 'Not allowed.'; end if;
+  select * into v_target from public.profiles where id = p_profile_id for update;
+  if not found then raise exception 'Account not found.'; end if;
+  if v_target.email_confirmed then return; end if;
+
+  select full_name into v_actor from public.profiles where id = auth.uid();
+  update public.profiles set email_confirmed = true where id = p_profile_id;
+  -- Keep Supabase's own flag in step, so sign-in works even if "Confirm email" is switched on there.
+  update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = p_profile_id;
+
+  insert into public.audit_log (actor_id, actor_name, action, target_id, target_name, detail)
+  values (auth.uid(), v_actor, 'Confirmed email', p_profile_id,
+          coalesce(v_target.property_name, v_target.full_name), v_target.email);
+  insert into public.notifications (recipient_id, channel, body)
+  values (p_profile_id, 'Email', 'Your email address was confirmed. You can sign in now.');
+end $$;
+
+-- Records that an admin sent someone a password reset link (the email itself is sent by the app).
+create or replace function public.log_password_reset_sent(p_profile_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_target public.profiles;
+  v_actor  text;
+begin
+  if not public.is_admin() then raise exception 'Not allowed.'; end if;
+  select * into v_target from public.profiles where id = p_profile_id;
+  if not found then raise exception 'Account not found.'; end if;
+  select full_name into v_actor from public.profiles where id = auth.uid();
+  insert into public.audit_log (actor_id, actor_name, action, target_id, target_name, detail)
+  values (auth.uid(), v_actor, 'Sent password reset', p_profile_id,
+          coalesce(v_target.property_name, v_target.full_name), v_target.email);
+end $$;
+
 create or replace function public.mark_notifications_read() returns void
 language sql security definer set search_path = public as $$
   update public.notifications set read = true where recipient_id = auth.uid() and not read;
@@ -694,6 +749,8 @@ revoke all on function public.clear_room_photo(uuid, text)             from publ
 revoke all on function public.delete_room(uuid)                        from public;
 revoke all on function public.set_room_bed_count(uuid, integer)        from public;
 revoke all on function public.my_reservations()                        from public;
+revoke all on function public.confirm_email(uuid)                      from public;
+revoke all on function public.log_password_reset_sent(uuid)            from public;
 revoke all on function public.mark_notifications_read()                from public;
 revoke all on function public.send_test_alert()                        from public;
 grant execute on function public.reserve_bed(uuid, integer, text, text) to authenticated;
@@ -707,6 +764,8 @@ grant execute on function public.clear_room_photo(uuid, text)           to authe
 grant execute on function public.delete_room(uuid)                      to authenticated;
 grant execute on function public.set_room_bed_count(uuid, integer)      to authenticated;
 grant execute on function public.my_reservations()                      to authenticated;
+grant execute on function public.confirm_email(uuid)                    to authenticated;
+grant execute on function public.log_password_reset_sent(uuid)          to authenticated;
 grant execute on function public.mark_notifications_read()              to authenticated;
 grant execute on function public.send_test_alert()                      to authenticated;
 grant execute on function public.has_admin()                            to anon, authenticated;
