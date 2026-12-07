@@ -138,7 +138,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [ready, setReady] = useState(false);
   const [hasAdmin, setHasAdmin] = useState(true);
+  const userIdRef = useRef<string | null>(null);
   const failedAttempts = useRef<Map<string, { count: number; lockedUntil: number }>>(new Map());
+
+  useEffect(() => {
+    userIdRef.current = user?.id ?? null;
+  }, [user]);
 
   const refreshHasAdmin = useCallback(async () => {
     const { data, error } = await supabase.rpc('has_admin');
@@ -170,8 +175,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     })();
 
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') setUser(null);
+    // The browser keeps ONE session shared by all tabs. If another tab signs out, this tab
+    // signs out too. If another tab signs in as a different person, reload so this tab
+    // shows that person instead of acting as them behind the old screen.
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        setUser(null);
+      } else if (session?.user && userIdRef.current && session.user.id !== userIdRef.current) {
+        window.location.reload();
+      }
     });
 
     return () => {
