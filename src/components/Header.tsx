@@ -13,13 +13,10 @@ const HEADER_COPY = {
     subtitle:
       'Manage individual bedspace availability, generate monthly invoices, and issue digital receipts.',
   },
-<<<<<<< HEAD
-=======
   reservations: {
     title: 'My Reservations',
     subtitle: 'Your bedspaces, invoices and payment history in one place.',
   },
->>>>>>> 197174b (Tenant)
   verification: {
     title: 'Landlord Verification',
     subtitle: 'Upload your business permit and government ID so an admin can verify your account.',
