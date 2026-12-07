@@ -1,4 +1,4 @@
-export type ActiveScreen = 'finder' | 'landlord' | 'admin';
+export type ActiveScreen = 'finder' | 'landlord' | 'admin' | 'verification';
 
 export type BedStatus = 'Available' | 'Reserved' | 'Occupied';
 

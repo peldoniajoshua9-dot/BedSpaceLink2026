@@ -24,7 +24,7 @@ const TABS: { id: TabId; label: string }[] = [
 export function AdminVerifyView() {
   const { user } = useAuth();
   const { notifications, showToast } = useBedspace();
-  const { users, properties, invoices, audit, loading, error, reload, act, setRoomHidden, clearRoomPhoto } =
+  const { users, properties, invoices, audit, documents, loading, error, reload, act, setRoomHidden, clearRoomPhoto } =
     useAdminData();
   const { request, dialog } = useAccountActions(act, showToast);
   const [tab, setTab] = useState<TabId>('overview');
@@ -97,7 +97,7 @@ export function AdminVerifyView() {
                 onAction={request}
               />
             )}
-            {tab === 'verification' && <VerificationTab users={users} onAction={request} />}
+            {tab === 'verification' && <VerificationTab users={users} documents={documents} onAction={request} />}
             {tab === 'users' && <UsersTab users={users} currentUserId={user?.id ?? ''} onAction={request} />}
             {tab === 'properties' && (
               <PropertiesTab

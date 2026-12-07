@@ -11,19 +11,20 @@ import { LandlordConsoleView } from './components/LandlordConsoleView';
 import { LoginView } from './components/LoginView';
 import { Sidebar } from './components/Sidebar';
 import { Toast } from './components/Toast';
-import { AuthProvider, ROLE_SCREENS, useAuth } from './context/AuthContext';
+import { AuthProvider, screensFor, useAuth } from './context/AuthContext';
 import type { AuthUser } from './context/AuthContext';
 import { BedspaceProvider, useBedspace } from './context/BedspaceContext';
+import { LandlordVerificationView } from './components/LandlordVerificationView';
 import { missingEnvVars, supabaseConfigured } from './lib/supabase';
 
 function AppShell({ user }: { user: AuthUser }) {
   const { activeScreen, setActiveScreen } = useBedspace();
-  const allowedScreens = ROLE_SCREENS[user.role];
+  const allowedScreens = screensFor(user);
 
   // Land on the right screen for this role whenever someone signs in.
   useEffect(() => {
-    setActiveScreen(ROLE_SCREENS[user.role][0]);
-  }, [user.id, user.role, setActiveScreen]);
+    setActiveScreen(screensFor({ role: user.role, status: user.status })[0]);
+  }, [user.id, user.role, user.status, setActiveScreen]);
 
   // Never stay on a screen this role is not allowed to open.
   useEffect(() => {
@@ -45,6 +46,7 @@ function AppShell({ user }: { user: AuthUser }) {
           {canView && activeScreen === 'finder' && <BedspaceFinderView />}
           {canView && activeScreen === 'landlord' && <LandlordConsoleView />}
           {canView && activeScreen === 'admin' && <AdminVerifyView />}
+          {canView && activeScreen === 'verification' && <LandlordVerificationView />}
         </main>
       </div>
     </div>

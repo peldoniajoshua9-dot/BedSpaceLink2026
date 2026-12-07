@@ -43,6 +43,14 @@ export interface AdminInvoice {
   createdAt: string;
 }
 
+export interface AdminDoc {
+  landlordId: string;
+  kind: 'business_permit' | 'government_id';
+  path: string;
+  fileName: string;
+  uploadedAt: string;
+}
+
 export interface AuditEntry {
   id: string;
   actor: string;
@@ -87,6 +95,14 @@ interface InvoiceRow {
   created_at: string;
 }
 
+interface DocRow {
+  landlord_id: string;
+  kind: 'business_permit' | 'government_id';
+  path: string;
+  file_name: string;
+  uploaded_at: string;
+}
+
 interface AuditRow {
   id: string;
   actor_name: string;
@@ -105,13 +121,14 @@ export function useAdminData() {
   const [properties, setProperties] = useState<AdminProperty[]>([]);
   const [invoices, setInvoices] = useState<AdminInvoice[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [documents, setDocuments] = useState<AdminDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
 
   const load = useCallback(async () => {
     try {
-      const [profilesRes, roomsRes, invoicesRes, auditRes] = await Promise.all([
+      const [profilesRes, roomsRes, invoicesRes, auditRes, docsRes] = await Promise.all([
         supabase
           .from('profiles')
           .select('id, full_name, email, mobile, role, property_name, status, created_at')
@@ -130,10 +147,11 @@ export function useAdminData() {
           .select('id, actor_name, action, target_name, detail, created_at')
           .order('created_at', { ascending: false })
           .limit(100),
+        supabase.from('landlord_documents').select('landlord_id, kind, path, file_name, uploaded_at'),
       ]);
       if (!mounted.current) return;
 
-      const firstError = profilesRes.error || roomsRes.error || invoicesRes.error || auditRes.error;
+      const firstError = profilesRes.error || roomsRes.error || invoicesRes.error || auditRes.error || docsRes.error;
       setError(firstError ? firstError.message : null);
 
       const profiles = (profilesRes.data ?? []) as ProfileRow[];
@@ -186,6 +204,16 @@ export function useAdminData() {
         }))
       );
 
+      setDocuments(
+        ((docsRes.data ?? []) as DocRow[]).map((d) => ({
+          landlordId: d.landlord_id,
+          kind: d.kind,
+          path: d.path,
+          fileName: d.file_name,
+          uploadedAt: d.uploaded_at,
+        }))
+      );
+
       setAudit(
         ((auditRes.data ?? []) as AuditRow[]).map((a) => ({
           id: a.id,
@@ -213,7 +241,7 @@ export function useAdminData() {
       timer = window.setTimeout(() => void load(), 400);
     };
     const channel = supabase.channel('bedspacelink-admin-dashboard');
-    for (const table of ['profiles', 'rooms', 'beds', 'invoices', 'audit_log']) {
+    for (const table of ['profiles', 'rooms', 'beds', 'invoices', 'audit_log', 'landlord_documents']) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, schedule);
     }
     channel.subscribe();
@@ -270,5 +298,5 @@ export function useAdminData() {
     [load]
   );
 
-  return { users, properties, invoices, audit, loading, error, reload: load, act, setRoomHidden, clearRoomPhoto };
+  return { users, properties, invoices, audit, documents, loading, error, reload: load, act, setRoomHidden, clearRoomPhoto };
 }

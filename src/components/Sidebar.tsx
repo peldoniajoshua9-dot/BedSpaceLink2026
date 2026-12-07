@@ -1,5 +1,5 @@
-import { BedDouble, Building2, LogOut, Search, ShieldCheck } from 'lucide-react';
-import { ROLE_SCREENS, useAuth } from '../context/AuthContext';
+import { BedDouble, Building2, FileCheck, LogOut, Search, ShieldCheck } from 'lucide-react';
+import { screensFor, useAuth } from '../context/AuthContext';
 import type { Role } from '../context/AuthContext';
 import { useBedspace } from '../context/BedspaceContext';
 import type { ActiveScreen } from '../types/bedspace';
@@ -12,6 +12,7 @@ const NAV_ITEMS: {
   { id: 'finder', label: 'Bedspace Finder', Icon: Search },
   { id: 'landlord', label: 'Landlord Console', Icon: Building2 },
   { id: 'admin', label: 'Admin Dashboard', Icon: ShieldCheck },
+  { id: 'verification', label: 'Verification', Icon: FileCheck },
 ];
 
 const ROLE_DESCRIPTION: Record<Role, string> = {
@@ -33,11 +34,11 @@ export function Sidebar() {
   const { user, logout } = useAuth();
   if (!user) return null;
 
-  const navItems = NAV_ITEMS.filter(({ id }) => ROLE_SCREENS[user.role].includes(id));
+  const navItems = NAV_ITEMS.filter(({ id }) => screensFor(user).includes(id));
   const profile = {
     initials: getInitials(user.fullName),
     name: user.fullName,
-    role: ROLE_DESCRIPTION[user.role],
+    role: user.role === 'landlord' && user.status === 'pending' ? 'Awaiting verification' : ROLE_DESCRIPTION[user.role],
     avatarClass:
       user.role === 'admin'
         ? 'bg-deep-cobalt text-light-on-primary'

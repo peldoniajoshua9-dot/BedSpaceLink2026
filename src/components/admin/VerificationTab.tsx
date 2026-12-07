@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import type { AccountAction, AdminUser } from '../../hooks/useAdminData';
+import type { AccountAction, AdminDoc, AdminUser } from '../../hooks/useAdminData';
 import type { AccountStatus } from '../../context/AuthContext';
 import { ActionButton, Badge, DataTable, Panel, Th, formatDate, inputClass } from './ui';
 import type { Tone } from './ui';
 import { displayName } from './accountActions';
+import { DocumentsDialog } from './DocumentsDialog';
 
 export const STATUS_TONE: Record<AccountStatus, Tone> = {
   active: 'success',
@@ -22,11 +23,15 @@ const FILTERS: { value: 'pending' | 'all' | AccountStatus; label: string }[] = [
 
 export function VerificationTab({
   users,
+  documents,
   onAction,
 }: {
   users: AdminUser[];
+  documents: AdminDoc[];
   onAction: (user: AdminUser, action: AccountAction) => void;
 }) {
+  const [reviewing, setReviewing] = useState<AdminUser | null>(null);
+  const docCount = (id: string) => documents.filter((d) => d.landlordId === id).length;
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['value']>('pending');
   const landlords = useMemo(() => users.filter((u) => u.role === 'landlord'), [users]);
   const rows = useMemo(
@@ -79,7 +84,14 @@ export function VerificationTab({
               <span className="block">{u.email}</span>
               <span className="block">{u.mobile}</span>
             </td>
-            <td className="px-4 py-3 font-body text-[14px] text-light-on-surface-variant">Business Permit + Gov ID</td>
+            <td className="px-4 py-3">
+              <div className="flex items-center gap-2 whitespace-nowrap">
+                <Badge tone={docCount(u.id) === 2 ? 'success' : 'warning'}>{docCount(u.id)}/2 uploaded</Badge>
+                <ActionButton variant="outline" onClick={() => setReviewing(u)}>
+                  Review
+                </ActionButton>
+              </div>
+            </td>
             <td className="px-4 py-3 font-body text-[13px] text-light-on-surface-variant whitespace-nowrap">
               {formatDate(u.createdAt)}
             </td>
@@ -92,14 +104,18 @@ export function VerificationTab({
               <div className="inline-flex gap-2">
                 {u.status === 'pending' && (
                   <>
-                    <ActionButton onClick={() => onAction(u, 'verify')}>Verify</ActionButton>
+                    <ActionButton disabled={docCount(u.id) < 2} onClick={() => onAction(u, 'verify')}>
+                      Verify
+                    </ActionButton>
                     <ActionButton variant="danger" onClick={() => onAction(u, 'reject')}>
                       Reject
                     </ActionButton>
                   </>
                 )}
                 {u.status === 'rejected' && (
-                  <ActionButton onClick={() => onAction(u, 'verify')}>Approve</ActionButton>
+                  <ActionButton disabled={docCount(u.id) < 2} onClick={() => onAction(u, 'verify')}>
+                    Approve
+                  </ActionButton>
                 )}
                 {u.status === 'active' && (
                   <ActionButton variant="danger" onClick={() => onAction(u, 'suspend')}>
@@ -116,6 +132,7 @@ export function VerificationTab({
           </tr>
         ))}
       </DataTable>
+      {reviewing && <DocumentsDialog landlord={reviewing} documents={documents} onClose={() => setReviewing(null)} />}
     </Panel>
   );
 }

@@ -121,10 +121,7 @@ export function OverviewTab({
                     </span>
                   </div>
                   <div className="flex gap-2 shrink-0">
-                    <ActionButton onClick={() => onAction(u, 'verify')}>Verify</ActionButton>
-                    <ActionButton variant="danger" onClick={() => onAction(u, 'reject')}>
-                      Reject
-                    </ActionButton>
+                    <ActionButton onClick={() => onGoto('verification')}>Review</ActionButton>
                   </div>
                 </li>
               ))}

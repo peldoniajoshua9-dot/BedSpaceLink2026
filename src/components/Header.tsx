@@ -13,6 +13,10 @@ const HEADER_COPY = {
     subtitle:
       'Manage individual bedspace availability, generate monthly invoices, and issue digital receipts.',
   },
+  verification: {
+    title: 'Landlord Verification',
+    subtitle: 'Upload your business permit and government ID so an admin can verify your account.',
+  },
   admin: {
     title: 'Admin Dashboard',
     subtitle:

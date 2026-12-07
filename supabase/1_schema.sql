@@ -113,6 +113,18 @@ create table if not exists public.notifications (
 );
 create index if not exists notifications_recipient_idx on public.notifications (recipient_id, created_at desc);
 
+-- Verification documents uploaded by landlords (files live in the private
+-- 'landlord-documents' storage bucket; see 2_storage.sql).
+create table if not exists public.landlord_documents (
+  id          uuid primary key default gen_random_uuid(),
+  landlord_id uuid not null references public.profiles(id) on delete cascade,
+  kind        text not null check (kind in ('business_permit','government_id')),
+  path        text not null,
+  file_name   text not null,
+  uploaded_at timestamptz not null default now(),
+  unique (landlord_id, kind)
+);
+
 -- Record of admin actions (verify, reject, suspend, reactivate).
 create table if not exists public.audit_log (
   id          uuid primary key default gen_random_uuid(),
@@ -138,6 +150,11 @@ $$;
 create or replace function public.is_active_landlord() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profiles where id = auth.uid() and role = 'landlord' and status = 'active');
+$$;
+
+create or replace function public.is_pending_landlord() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'landlord' and status = 'pending');
 $$;
 
 create or replace function public.landlord_is_active(p_id uuid) returns boolean
@@ -169,6 +186,7 @@ alter table public.invoices        enable row level security;
 alter table public.receipts        enable row level security;
 alter table public.notifications   enable row level security;
 alter table public.audit_log       enable row level security;
+alter table public.landlord_documents enable row level security;
 
 drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles for select to authenticated
@@ -213,6 +231,20 @@ create policy invoices_select on public.invoices for select to authenticated
 drop policy if exists receipts_select on public.receipts;
 create policy receipts_select on public.receipts for select to authenticated
   using (tenant_id = auth.uid() or landlord_id = auth.uid() or public.is_admin());
+
+drop policy if exists docs_select on public.landlord_documents;
+create policy docs_select on public.landlord_documents for select to authenticated
+  using (landlord_id = auth.uid() or public.is_admin());
+drop policy if exists docs_insert on public.landlord_documents;
+create policy docs_insert on public.landlord_documents for insert to authenticated
+  with check (landlord_id = auth.uid() and public.is_pending_landlord());
+drop policy if exists docs_update on public.landlord_documents;
+create policy docs_update on public.landlord_documents for update to authenticated
+  using (landlord_id = auth.uid() and public.is_pending_landlord())
+  with check (landlord_id = auth.uid() and public.is_pending_landlord());
+drop policy if exists docs_delete on public.landlord_documents;
+create policy docs_delete on public.landlord_documents for delete to authenticated
+  using (landlord_id = auth.uid() and public.is_pending_landlord());
 
 drop policy if exists audit_select on public.audit_log;
 create policy audit_select on public.audit_log for select to authenticated
@@ -419,6 +451,9 @@ declare
   v_actor text;
 begin
   if not public.is_admin() then raise exception 'Not allowed.'; end if;
+  if (select count(*) from public.landlord_documents where landlord_id = p_profile_id) < 2 then
+    raise exception 'This landlord has not uploaded both the business permit and the government ID yet.';
+  end if;
   select full_name into v_actor from public.profiles where id = auth.uid();
   update public.profiles set status = 'active'
    where id = p_profile_id and role = 'landlord' and status in ('pending','rejected')
@@ -591,6 +626,25 @@ drop trigger if exists rooms_guard_update on public.rooms;
 create trigger rooms_guard_update before update on public.rooms
   for each row execute function public.guard_room_update();
 
+-- When a landlord has uploaded both documents, tell the admin.
+create or replace function public.notify_documents_ready() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_name text;
+begin
+  if (select count(*) from public.landlord_documents where landlord_id = new.landlord_id) = 2 then
+    select coalesce(property_name, full_name) into v_name from public.profiles where id = new.landlord_id;
+    insert into public.notifications (recipient_id, channel, body)
+    select id, 'Email', v_name || ' uploaded verification documents and is ready for review.'
+      from public.profiles where role = 'admin';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists documents_ready on public.landlord_documents;
+create trigger documents_ready after insert on public.landlord_documents
+  for each row execute function public.notify_documents_ready();
+
 create or replace function public.mark_notifications_read() returns void
 language sql security definer set search_path = public as $$
   update public.notifications set read = true where recipient_id = auth.uid() and not read;
@@ -636,7 +690,7 @@ grant execute on function public.has_admin()                            to anon,
 do $$
 declare t text;
 begin
-  foreach t in array array['rooms','beds','bed_assignments','invoices','receipts','notifications','profiles','audit_log'] loop
+  foreach t in array array['rooms','beds','bed_assignments','invoices','receipts','notifications','profiles','audit_log','landlord_documents'] loop
     begin
       execute format('alter publication supabase_realtime add table public.%I', t);
     exception when duplicate_object then null;

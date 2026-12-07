@@ -49,6 +49,17 @@ export const ROLE_SCREENS: Record<Role, ActiveScreen[]> = {
   admin: ['admin'],
 };
 
+/** Screens a signed-in user may open. A landlord still awaiting verification only gets the upload screen. */
+export function screensFor(user: Pick<AuthUser, 'role' | 'status'>): ActiveScreen[] {
+  if (user.role === 'landlord' && user.status === 'pending') return ['verification'];
+  return ROLE_SCREENS[user.role];
+}
+
+/** Active accounts, plus landlords waiting for verification (they sign in to upload their documents). */
+function canEnter(user: Pick<AuthUser, 'role' | 'status'>): boolean {
+  return user.status === 'active' || (user.role === 'landlord' && user.status === 'pending');
+}
+
 export const ROLE_LABEL: Record<Role, string> = {
   tenant: 'Tenant',
   landlord: 'Landlord',
@@ -130,6 +141,8 @@ interface AuthContextValue {
   login: (email: string, password: string, role: Role, remember: boolean) => Promise<AuthResult>;
   register: (input: RegisterInput) => Promise<AuthResult>;
   logout: () => void;
+  /** Re-reads the profile, e.g. to pick up an admin's verification decision. */
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -160,7 +173,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (sessionUser) {
           const profile = await fetchProfile(sessionUser.id);
           if (cancelled) return;
-          if (profile && profile.status === 'active') {
+          if (profile && canEnter(profile)) {
             setUser(profile);
           } else {
             await supabase.auth.signOut();
@@ -229,7 +242,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         error: `This account is registered as ${ROLE_LABEL[profile.role]}. Select the ${ROLE_LABEL[profile.role]} role to sign in.`,
       };
     }
-    if (profile.status !== 'active') {
+    if (!canEnter(profile)) {
       await supabase.auth.signOut();
       const reason: Record<AccountStatus, string> = {
         active: '',
@@ -316,14 +329,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [refreshHasAdmin]
   );
 
+  const refreshProfile = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    const id = data.session?.user.id;
+    if (!id) return;
+    const profile = await fetchProfile(id);
+    if (profile && canEnter(profile)) setUser(profile);
+    else {
+      await supabase.auth.signOut();
+      setUser(null);
+    }
+  }, []);
+
   const logout = useCallback(() => {
     setUser(null);
     void supabase.auth.signOut();
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, ready, hasAdmin, login, register, logout }),
-    [user, ready, hasAdmin, login, register, logout]
+    () => ({ user, ready, hasAdmin, login, register, logout, refreshProfile }),
+    [user, ready, hasAdmin, login, register, logout, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

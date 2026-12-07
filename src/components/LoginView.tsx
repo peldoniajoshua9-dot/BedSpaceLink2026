@@ -35,7 +35,7 @@ function FieldLabel({ children }: { children: ReactNode }) {
 
 export function LoginView() {
   const { login, register, hasAdmin } = useAuth();
-  const { registerAccount, showToast } = useBedspace();
+  const { showToast } = useBedspace();
 
   const [mode, setMode] = useState<Mode>('signin');
   const [error, setError] = useState<string | null>(null);
@@ -117,17 +117,10 @@ export function LoginView() {
 
     const createdEmail = result.user.email;
     if (regRole === 'landlord') {
-      // Puts the application in the admin's verification queue.
-      registerAccount({
-        role: 'Landlord',
-        fullName: result.user.fullName,
-        email: createdEmail,
-        propertyName: regProperty,
-      });
       setNotice(
-        'Landlord application submitted. An admin must verify it before you can sign in.'
+        'Landlord account created. Sign in as Landlord to upload your business permit and government ID for admin review.'
       );
-      showToast('Application submitted for admin verification.', 'success');
+      showToast('Account created. Sign in to upload your verification documents.', 'success');
     } else if (regRole === 'admin') {
       setNotice('Admin account created. Sign in as Admin to continue.');
       showToast('Admin account created.', 'success');
