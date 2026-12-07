@@ -14,6 +14,10 @@ import { Toast } from './components/Toast';
 import { AuthProvider, screensFor, useAuth } from './context/AuthContext';
 import type { AuthUser } from './context/AuthContext';
 import { BedspaceProvider, useBedspace } from './context/BedspaceContext';
+<<<<<<< HEAD
+=======
+import { MyReservationsView } from './components/MyReservationsView';
+>>>>>>> 197174b (Tenant)
 import { LandlordVerificationView } from './components/LandlordVerificationView';
 import { missingEnvVars, supabaseConfigured } from './lib/supabase';
 
@@ -44,6 +48,7 @@ function AppShell({ user }: { user: AuthUser }) {
 
         <main className="flex-1">
           {canView && activeScreen === 'finder' && <BedspaceFinderView />}
+          {canView && activeScreen === 'reservations' && <MyReservationsView />}
           {canView && activeScreen === 'landlord' && <LandlordConsoleView />}
           {canView && activeScreen === 'admin' && <AdminVerifyView />}
           {canView && activeScreen === 'verification' && <LandlordVerificationView />}

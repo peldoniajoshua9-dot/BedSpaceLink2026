@@ -44,7 +44,7 @@ export interface RegisterInput {
 
 /** Which screens each role may open. The first one is the landing screen. */
 export const ROLE_SCREENS: Record<Role, ActiveScreen[]> = {
-  tenant: ['finder'],
+  tenant: ['finder', 'reservations'],
   landlord: ['landlord'],
   admin: ['admin'],
 };

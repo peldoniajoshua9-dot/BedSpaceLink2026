@@ -645,6 +645,32 @@ drop trigger if exists documents_ready on public.landlord_documents;
 create trigger documents_ready after insert on public.landlord_documents
   for each row execute function public.notify_documents_ready();
 
+<<<<<<< HEAD
+=======
+-- The signed-in tenant's current bedspaces, with the room and landlord contact details.
+create or replace function public.my_reservations()
+returns table (
+  bed_id uuid, bed_code text, bed_status text,
+  room_id uuid, room_name text, short_label text, location text, image text,
+  rate integer, deposit integer,
+  landlord_name text, landlord_mobile text,
+  latitude double precision, longitude double precision
+)
+language sql stable security definer set search_path = public as $$
+  select b.id, b.code, b.status,
+         r.id, r.name, r.short_label, r.location, r.image,
+         r.rate, r.deposit,
+         coalesce(p.property_name, p.full_name), p.mobile,
+         r.latitude, r.longitude
+    from public.bed_assignments a
+    join public.beds b     on b.id = a.bed_id
+    join public.rooms r    on r.id = b.room_id
+    join public.profiles p on p.id = r.landlord_id
+   where a.tenant_id = auth.uid()
+   order by r.name, b.code;
+$$;
+
+>>>>>>> 197174b (Tenant)
 create or replace function public.mark_notifications_read() returns void
 language sql security definer set search_path = public as $$
   update public.notifications set read = true where recipient_id = auth.uid() and not read;
@@ -670,6 +696,10 @@ revoke all on function public.set_room_hidden(uuid, boolean, text)     from publ
 revoke all on function public.clear_room_photo(uuid, text)             from public;
 revoke all on function public.delete_room(uuid)                        from public;
 revoke all on function public.set_room_bed_count(uuid, integer)        from public;
+<<<<<<< HEAD
+=======
+revoke all on function public.my_reservations()                        from public;
+>>>>>>> 197174b (Tenant)
 revoke all on function public.mark_notifications_read()                from public;
 revoke all on function public.send_test_alert()                        from public;
 grant execute on function public.reserve_bed(uuid, integer, text, text) to authenticated;
@@ -682,6 +712,10 @@ grant execute on function public.set_room_hidden(uuid, boolean, text)   to authe
 grant execute on function public.clear_room_photo(uuid, text)           to authenticated;
 grant execute on function public.delete_room(uuid)                      to authenticated;
 grant execute on function public.set_room_bed_count(uuid, integer)      to authenticated;
+<<<<<<< HEAD
+=======
+grant execute on function public.my_reservations()                      to authenticated;
+>>>>>>> 197174b (Tenant)
 grant execute on function public.mark_notifications_read()              to authenticated;
 grant execute on function public.send_test_alert()                      to authenticated;
 grant execute on function public.has_admin()                            to anon, authenticated;

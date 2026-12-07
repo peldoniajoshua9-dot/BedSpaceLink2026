@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 export type ActiveScreen = 'finder' | 'landlord' | 'admin' | 'verification';
+=======
+export type ActiveScreen = 'finder' | 'landlord' | 'admin' | 'verification' | 'reservations';
+>>>>>>> 197174b (Tenant)
 
 export type BedStatus = 'Available' | 'Reserved' | 'Occupied';
 

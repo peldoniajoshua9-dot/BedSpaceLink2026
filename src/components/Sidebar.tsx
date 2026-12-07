@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import { BedDouble, Building2, FileCheck, LogOut, Search, ShieldCheck } from 'lucide-react';
+=======
+import { BedDouble, Building2, ClipboardList, FileCheck, LogOut, Search, ShieldCheck } from 'lucide-react';
+>>>>>>> 197174b (Tenant)
 import { screensFor, useAuth } from '../context/AuthContext';
 import type { Role } from '../context/AuthContext';
 import { useBedspace } from '../context/BedspaceContext';
@@ -10,6 +14,7 @@ const NAV_ITEMS: {
   Icon: typeof Search;
 }[] = [
   { id: 'finder', label: 'Bedspace Finder', Icon: Search },
+  { id: 'reservations', label: 'My Reservations', Icon: ClipboardList },
   { id: 'landlord', label: 'Landlord Console', Icon: Building2 },
   { id: 'admin', label: 'Admin Dashboard', Icon: ShieldCheck },
   { id: 'verification', label: 'Verification', Icon: FileCheck },
