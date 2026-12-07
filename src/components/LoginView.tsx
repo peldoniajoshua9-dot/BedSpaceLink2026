@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import {
   BedDouble,
@@ -14,6 +14,7 @@ import {
 import { ROLE_LABEL, passwordProblem, useAuth } from '../context/AuthContext';
 import type { Role } from '../context/AuthContext';
 import { useBedspace } from '../context/BedspaceContext';
+import { ForgotPasswordForm } from './ForgotPasswordForm';
 
 type Mode = 'signin' | 'register';
 
@@ -34,13 +35,14 @@ function FieldLabel({ children }: { children: ReactNode }) {
 }
 
 export function LoginView() {
-  const { login, register, hasAdmin } = useAuth();
+  const { login, register, hasAdmin, authNotice, clearAuthNotice } = useAuth();
   const { showToast } = useBedspace();
 
   const [mode, setMode] = useState<Mode>('signin');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   // Sign-in fields
   const [role, setRole] = useState<Role>('tenant');
@@ -59,7 +61,16 @@ export function LoginView() {
   const [regPassword, setRegPassword] = useState('');
   const [regConfirm, setRegConfirm] = useState('');
 
+  // Messages left by other screens, e.g. "Password updated" or an expired email link.
+  useEffect(() => {
+    if (!authNotice) return;
+    if (authNotice.tone === 'error') setError(authNotice.text);
+    else setNotice(authNotice.text);
+    clearAuthNotice();
+  }, [authNotice, clearAuthNotice]);
+
   function switchMode(next: Mode) {
+    setForgot(false);
     setMode(next);
     setError(null);
     if (next === 'register') setNotice(null);
@@ -142,9 +153,9 @@ export function LoginView() {
   }
 
   function handleForgotPassword() {
-    showToast(
-      'Password reset needs the email service, which comes with the database. Ask an admin for now.'
-    );
+    setError(null);
+    setNotice(null);
+    setForgot(true);
   }
 
   return (
@@ -217,7 +228,9 @@ export function LoginView() {
           </div>
         )}
 
-        {mode === 'signin' ? (
+        {mode === 'signin' && forgot ? (
+          <ForgotPasswordForm initialEmail={email} onBack={() => setForgot(false)} />
+        ) : mode === 'signin' ? (
           <div className="flex flex-col gap-4">
             <div>
               <h1 className="font-headline text-[24px] leading-[30px] font-semibold text-light-on-surface">

@@ -14,7 +14,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { supabase } from '../lib/supabase';
+import { emailLinkProblem, openedFromRecoveryLink, supabase } from '../lib/supabase';
 import type { ActiveScreen } from '../types/bedspace';
 
 export type Role = 'tenant' | 'landlord' | 'admin';
@@ -29,6 +29,11 @@ export interface AuthUser {
   propertyName?: string;
   status: AccountStatus;
   createdAt: string;
+}
+
+export interface AuthNotice {
+  text: string;
+  tone: 'success' | 'error';
 }
 
 export type AuthResult = { ok: true; user: AuthUser } | { ok: false; error: string };
@@ -143,6 +148,14 @@ interface AuthContextValue {
   logout: () => void;
   /** Re-reads the profile, e.g. to pick up an admin's verification decision. */
   refreshProfile: () => Promise<void>;
+  /** True while someone who opened a reset-password email link is choosing a new password. */
+  recovering: boolean;
+  /** A one-time message for the sign-in screen (e.g. "Password updated"). */
+  authNotice: AuthNotice | null;
+  clearAuthNotice: () => void;
+  requestPasswordReset: (email: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  completePasswordReset: (newPassword: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  cancelRecovery: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -151,6 +164,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [ready, setReady] = useState(false);
   const [hasAdmin, setHasAdmin] = useState(true);
+  const [recovering, setRecovering] = useState(openedFromRecoveryLink);
+  const [authNotice, setAuthNotice] = useState<AuthNotice | null>(
+    emailLinkProblem ? { text: emailLinkProblem, tone: 'error' } : null
+  );
   const userIdRef = useRef<string | null>(null);
   const failedAttempts = useRef<Map<string, { count: number; lockedUntil: number }>>(new Map());
 
@@ -170,7 +187,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const { data } = await supabase.auth.getSession();
         const sessionUser = data.session?.user;
-        if (sessionUser) {
+        // A reset-password link signs the person in temporarily; don't open the app behind the form.
+        if (sessionUser && !openedFromRecoveryLink) {
           const profile = await fetchProfile(sessionUser.id);
           if (cancelled) return;
           if (profile && canEnter(profile)) {
@@ -192,7 +210,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // signs out too. If another tab signs in as a different person, reload so this tab
     // shows that person instead of acting as them behind the old screen.
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') {
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecovering(true);
+      } else if (event === 'SIGNED_OUT') {
         setUser(null);
       } else if (session?.user && userIdRef.current && session.user.id !== userIdRef.current) {
         window.location.reload();
@@ -341,14 +361,81 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
+
+  const requestPasswordReset = useCallback<AuthContextValue['requestPasswordReset']>(async (emailInput) => {
+    const email = normalizeEmail(emailInput);
+    if (!isValidEmail(email)) return { ok: false, error: 'Enter a valid email address.' };
+    // The link in the email brings the person back to this site.
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (error) {
+      if (/rate|too many|seconds|limit/i.test(error.message)) {
+        return { ok: false, error: 'Too many requests. Please wait a few minutes and try again.' };
+      }
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  }, []);
+
+  const completePasswordReset = useCallback<AuthContextValue['completePasswordReset']>(async (newPassword) => {
+    const problem = passwordProblem(newPassword);
+    if (problem) return { ok: false, error: problem };
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      if (/same|different|old password/i.test(error.message)) {
+        return { ok: false, error: 'Choose a password you have not used before.' };
+      }
+      return { ok: false, error: error.message };
+    }
+    await supabase.auth.signOut();
+    setUser(null);
+    setRecovering(false);
+    setAuthNotice({ text: 'Password updated. Sign in with your new password.', tone: 'success' });
+    return { ok: true };
+  }, []);
+
+  const cancelRecovery = useCallback(() => {
+    void supabase.auth.signOut();
+    setUser(null);
+    setRecovering(false);
+  }, []);
+
   const logout = useCallback(() => {
     setUser(null);
     void supabase.auth.signOut();
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, ready, hasAdmin, login, register, logout, refreshProfile }),
-    [user, ready, hasAdmin, login, register, logout, refreshProfile]
+    () => ({
+      user,
+      ready,
+      hasAdmin,
+      login,
+      register,
+      logout,
+      refreshProfile,
+      recovering,
+      authNotice,
+      clearAuthNotice,
+      requestPasswordReset,
+      completePasswordReset,
+      cancelRecovery,
+    }),
+    [
+      user,
+      ready,
+      hasAdmin,
+      login,
+      register,
+      logout,
+      refreshProfile,
+      recovering,
+      authNotice,
+      clearAuthNotice,
+      requestPasswordReset,
+      completePasswordReset,
+      cancelRecovery,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

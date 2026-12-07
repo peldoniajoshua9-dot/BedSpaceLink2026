@@ -3,6 +3,18 @@ import { createClient } from '@supabase/supabase-js';
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
+// Read the email-link details now: the client removes them from the address bar once it starts.
+const linkHash = typeof window !== 'undefined' ? window.location.hash : '';
+const linkParams = new URLSearchParams(linkHash.replace(/^#/, ''));
+
+/** True when this page was opened from a "reset your password" email link. */
+export const openedFromRecoveryLink = linkParams.get('type') === 'recovery';
+
+/** Set when an email link is invalid or has expired. */
+export const emailLinkProblem: string | null = linkParams.get('error_code')
+  ? 'That email link is invalid or has expired. Request a new one.'
+  : null;
+
 export const supabaseConfigured = Boolean(url && anonKey);
 
 /** Names (never values) of the variables that are empty, for the setup notice. */

@@ -14,6 +14,7 @@ import { Toast } from './components/Toast';
 import { AuthProvider, screensFor, useAuth } from './context/AuthContext';
 import type { AuthUser } from './context/AuthContext';
 import { BedspaceProvider, useBedspace } from './context/BedspaceContext';
+import { ResetPasswordView } from './components/ResetPasswordView';
 import { MyReservationsView } from './components/MyReservationsView';
 import { LandlordVerificationView } from './components/LandlordVerificationView';
 import { missingEnvVars, supabaseConfigured } from './lib/supabase';
@@ -56,7 +57,7 @@ function AppShell({ user }: { user: AuthUser }) {
 }
 
 function Root() {
-  const { user, ready } = useAuth();
+  const { user, ready, recovering } = useAuth();
 
   if (!ready) {
     return (
@@ -68,7 +69,7 @@ function Root() {
 
   return (
     <>
-      {user ? <AppShell user={user} /> : <LoginView />}
+      {recovering ? <ResetPasswordView /> : user ? <AppShell user={user} /> : <LoginView />}
       <Toast />
     </>
   );
