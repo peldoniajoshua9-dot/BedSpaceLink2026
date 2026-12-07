@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, X } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import { photoProblem } from '../lib/roomPhotos';
-import type { RoomPolicy, RoommatePref } from '../types/bedspace';
+import type { Listing, RoomPolicy, RoommatePref } from '../types/bedspace';
 import { LocationPicker } from './map/LocationPicker';
 import type { LatLng } from './map/LocationPicker';
 
@@ -24,21 +24,27 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-/** Form for a landlord to list a new room, including its photo. */
-export function RoomEditorModal({ onClose }: { onClose: () => void }) {
-  const { createRoom, showToast } = useBedspace();
+/** Add a new room, or edit one of your rooms when `room` is given. */
+export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: () => void }) {
+  const { createRoom, updateRoom, showToast } = useBedspace();
+  const editing = Boolean(room);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const [name, setName] = useState('');
-  const [shortLabel, setShortLabel] = useState('');
-  const [location, setLocation] = useState('');
-  const [policy, setPolicy] = useState<RoomPolicy>('Co-ed');
-  const [rate, setRate] = useState('3500');
-  const [deposit, setDeposit] = useState('3500');
-  const [bedCount, setBedCount] = useState('4');
-  const [amenities, setAmenities] = useState('');
-  const [tags, setTags] = useState<RoommatePref[]>([]);
-  const [pin, setPin] = useState<LatLng | null>(null);
+  const initialPin: LatLng | null =
+    room && typeof room.latitude === 'number' && typeof room.longitude === 'number'
+      ? { lat: room.latitude, lng: room.longitude }
+      : null;
+
+  const [name, setName] = useState(room?.title ?? '');
+  const [shortLabel, setShortLabel] = useState(room?.shortLabel ?? '');
+  const [location, setLocation] = useState(room?.location ?? '');
+  const [policy, setPolicy] = useState<RoomPolicy>(room?.policy ?? 'Co-ed');
+  const [rate, setRate] = useState(String(room?.rate ?? 3500));
+  const [deposit, setDeposit] = useState(String(room?.deposit ?? 3500));
+  const [bedCount, setBedCount] = useState(String(room?.beds.length ?? 4));
+  const [amenities, setAmenities] = useState(room?.amenities ?? '');
+  const [tags, setTags] = useState<RoommatePref[]>(room?.tags ?? []);
+  const [pin, setPin] = useState<LatLng | null>(initialPin);
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +67,8 @@ export function RoomEditorModal({ onClose }: { onClose: () => void }) {
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [photo]);
+
+  const shownPhoto = preview ?? (room?.image ? room.image : null);
 
   const pickPhoto = (file: File | undefined) => {
     if (!file) return;
@@ -93,22 +101,20 @@ export function RoomEditorModal({ onClose }: { onClose: () => void }) {
 
     setError(null);
     setSaving(true);
-    const ok = await createRoom(
-      {
-        name,
-        shortLabel: label,
-        location,
-        policy,
-        rate: rateNum,
-        deposit: depositNum,
-        amenities,
-        tags,
-        bedCount: beds,
-        latitude: pin?.lat ?? null,
-        longitude: pin?.lng ?? null,
-      },
-      photo
-    );
+    const input = {
+      name,
+      shortLabel: label,
+      location,
+      policy,
+      rate: rateNum,
+      deposit: depositNum,
+      amenities,
+      tags,
+      bedCount: beds,
+      latitude: pin?.lat ?? null,
+      longitude: pin?.lng ?? null,
+    };
+    const ok = room ? await updateRoom(room.id, input, photo) : await createRoom(input, photo);
     setSaving(false);
     if (ok) onClose();
   };
@@ -126,7 +132,7 @@ export function RoomEditorModal({ onClose }: { onClose: () => void }) {
       <div className="w-full max-w-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 shadow-xl my-auto">
         <div className="flex items-center justify-between">
           <h2 id="room-editor-title" className="font-headline text-[20px] leading-[26px] font-semibold text-light-on-surface">
-            Add a room
+            {editing ? 'Edit room' : 'Add a room'}
           </h2>
           <button
             type="button"
@@ -152,9 +158,9 @@ export function RoomEditorModal({ onClose }: { onClose: () => void }) {
                 e.target.value = '';
               }}
             />
-            {preview ? (
+            {shownPhoto ? (
               <div className="relative rounded-md overflow-hidden border border-light-outline-variant h-44">
-                <img src={preview} alt="Room preview" className="w-full h-full object-cover" />
+                <img src={shownPhoto} alt="Room preview" className="w-full h-full object-cover" />
                 <div className="absolute bottom-2 right-2 flex gap-2">
                   <button
                     type="button"
@@ -163,13 +169,15 @@ export function RoomEditorModal({ onClose }: { onClose: () => void }) {
                   >
                     Change
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setPhoto(null)}
-                    className="px-3 py-1 rounded bg-light-surface-container-lowest/95 border border-light-outline-variant font-label text-[12px] font-semibold text-light-error cursor-pointer"
-                  >
-                    Remove
-                  </button>
+                  {photo && (
+                    <button
+                      type="button"
+                      onClick={() => setPhoto(null)}
+                      className="px-3 py-1 rounded bg-light-surface-container-lowest/95 border border-light-outline-variant font-label text-[12px] font-semibold text-light-error cursor-pointer"
+                    >
+                      {editing && room?.image ? 'Undo' : 'Remove'}
+                    </button>
+                  )}
                 </div>
               </div>
             ) : (
@@ -218,12 +226,17 @@ export function RoomEditorModal({ onClose }: { onClose: () => void }) {
               <input type="number" min={1} max={12} value={bedCount} onChange={(e) => setBedCount(e.target.value)} className={fieldClass} />
             </Field>
           </div>
+          {editing && (
+            <p className="font-body text-[12px] text-light-on-surface-variant -mt-2">
+              Lowering the bedspace count only removes free beds. Reserved or occupied beds must be set to Available first.
+            </p>
+          )}
 
           <div className="flex flex-col gap-1">
             <span className="font-label text-[12px] font-semibold text-light-on-surface-variant">
               Map location (optional)
             </span>
-            <LocationPicker value={null} onChange={setPin} height={220} />
+            <LocationPicker value={initialPin} onChange={setPin} height={220} />
           </div>
 
           <Field label="Amenities">
@@ -260,7 +273,7 @@ export function RoomEditorModal({ onClose }: { onClose: () => void }) {
               disabled={saving}
               className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-[14px] font-semibold hover:bg-deep-cobalt cursor-pointer disabled:opacity-60"
             >
-              {saving ? 'Saving…' : 'List room'}
+              {saving ? 'Saving…' : editing ? 'Save changes' : 'List room'}
             </button>
           </div>
         </form>

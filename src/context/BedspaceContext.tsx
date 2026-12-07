@@ -51,6 +51,8 @@ interface BedspaceContextValue {
   generateMonthlyInvoice: () => Promise<number>;
   verifyApplicant: (applicantId: string) => Promise<void>;
   createRoom: (input: NewRoomInput, photo: File | null) => Promise<boolean>;
+  updateRoom: (roomId: string, input: NewRoomInput, photo: File | null) => Promise<boolean>;
+  deleteRoom: (roomId: string) => Promise<boolean>;
   updateRoomPhoto: (roomId: string, photo: File) => Promise<boolean>;
   updateRoomLocation: (roomId: string, latitude: number, longitude: number) => Promise<boolean>;
   /** Accounts are now created on the sign-in screen; this only shows a hint. */
@@ -383,6 +385,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
           id: row.id,
           roomId: row.id,
           landlordId: row.landlord_id,
+          shortLabel: row.short_label,
           hidden: row.is_hidden,
           latitude: row.latitude,
           longitude: row.longitude,
@@ -602,6 +605,66 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
     [userId, roomRows, refresh, showToast]
   );
 
+  const updateRoom = useCallback<BedspaceContextValue['updateRoom']>(
+    async (roomId, input, photo) => {
+      if (!userId) return false;
+      const current = roomRows.find((r) => r.id === roomId);
+      if (!current) return false;
+      let newUrl = '';
+      try {
+        if (photo) newUrl = await uploadRoomPhoto(userId, photo);
+
+        if (input.bedCount !== (current.beds?.length ?? 0)) {
+          const { error } = await supabase.rpc('set_room_bed_count', { p_room: roomId, p_count: input.bedCount });
+          if (error) throw new Error(error.message);
+        }
+
+        const patch: Record<string, unknown> = {
+          name: input.name.trim(),
+          short_label: input.shortLabel.trim().toUpperCase(),
+          location: input.location.trim(),
+          policy: input.policy,
+          rate: Math.round(input.rate),
+          deposit: Math.round(input.deposit),
+          amenities: input.amenities.trim(),
+          tags: input.tags,
+          latitude: input.latitude ?? null,
+          longitude: input.longitude ?? null,
+        };
+        if (newUrl) patch.image = newUrl;
+        const { error } = await supabase.from('rooms').update(patch).eq('id', roomId);
+        if (error) throw new Error(error.message);
+
+        if (newUrl && current.image) void removeRoomPhoto(current.image);
+        showToast(`${input.name.trim()} updated.`, 'success');
+        void refresh();
+        return true;
+      } catch (e) {
+        if (newUrl) void removeRoomPhoto(newUrl);
+        showToast(e instanceof Error ? e.message : 'Could not update the room.');
+        void refresh();
+        return false;
+      }
+    },
+    [userId, roomRows, refresh, showToast]
+  );
+
+  const deleteRoom = useCallback<BedspaceContextValue['deleteRoom']>(
+    async (roomId) => {
+      const name = roomRows.find((r) => r.id === roomId)?.name ?? 'Room';
+      const { data, error } = await supabase.rpc('delete_room', { p_room: roomId });
+      if (error) {
+        showToast(error.message || 'Could not delete the room.');
+        return false;
+      }
+      if (typeof data === 'string' && data) void removeRoomPhoto(data);
+      showToast(`${name} deleted.`, 'success');
+      void refresh();
+      return true;
+    },
+    [roomRows, refresh, showToast]
+  );
+
   const updateRoomLocation = useCallback<BedspaceContextValue['updateRoomLocation']>(
     async (roomId, latitude, longitude) => {
       const { error } = await supabase.from('rooms').update({ latitude, longitude }).eq('id', roomId);
@@ -653,6 +716,8 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         generateMonthlyInvoice,
         verifyApplicant,
         createRoom,
+        updateRoom,
+        deleteRoom,
         updateRoomPhoto,
         updateRoomLocation,
         registerAccount,

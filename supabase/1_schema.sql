@@ -521,6 +521,76 @@ begin
   return v_room.image;
 end $$;
 
+-- Landlord deletes one of their rooms. Refused while any bed is reserved or occupied.
+-- Returns the photo address so the file can be removed too.
+create or replace function public.delete_room(p_room uuid)
+returns text language plpgsql security definer set search_path = public as $$
+declare
+  v_room public.rooms;
+begin
+  select * into v_room from public.rooms where id = p_room and landlord_id = auth.uid() for update;
+  if not found then raise exception 'Room not found.'; end if;
+  if exists (select 1 from public.beds where room_id = p_room and status <> 'Available') then
+    raise exception 'This room still has reserved or occupied bedspaces. Set them to Available first.';
+  end if;
+  delete from public.rooms where id = p_room;
+  return v_room.image;
+end $$;
+
+-- Landlord changes how many bedspaces a room has (1-12). New beds are added after the
+-- existing ones; only Available beds can be removed.
+create or replace function public.set_room_bed_count(p_room uuid, p_count integer)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_n       integer;
+  v_i       integer := 0;
+  v_removed integer;
+begin
+  if p_count is null or p_count < 1 or p_count > 12 then raise exception 'Bedspaces must be between 1 and 12.'; end if;
+  perform 1 from public.rooms where id = p_room and landlord_id = auth.uid() for update;
+  if not found then raise exception 'Room not found.'; end if;
+
+  select count(*) into v_n from public.beds where room_id = p_room;
+
+  if p_count > v_n then
+    while v_n < p_count and v_i < 40 loop
+      insert into public.beds (room_id, code)
+      values (p_room, chr(65 + v_i / 2) || ((v_i % 2) + 1))
+      on conflict (room_id, code) do nothing;
+      if found then v_n := v_n + 1; end if;
+      v_i := v_i + 1;
+    end loop;
+  elsif p_count < v_n then
+    with doomed as (
+      select id from public.beds
+       where room_id = p_room and status = 'Available'
+       order by code desc limit (v_n - p_count)
+    )
+    delete from public.beds where id in (select id from doomed);
+    get diagnostics v_removed = row_count;
+    if v_removed < v_n - p_count then
+      raise exception 'Cannot remove that many bedspaces. Free up reserved or occupied beds first.';
+    end if;
+  end if;
+end $$;
+
+-- Landlords may edit their rooms, but never change the owner or un-hide a listing an admin hid.
+create or replace function public.guard_room_update() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.landlord_id <> old.landlord_id then
+    raise exception 'The owner of a room cannot be changed.';
+  end if;
+  if new.is_hidden is distinct from old.is_hidden and not public.is_admin() then
+    raise exception 'Only an admin can hide or restore a listing.';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists rooms_guard_update on public.rooms;
+create trigger rooms_guard_update before update on public.rooms
+  for each row execute function public.guard_room_update();
+
 create or replace function public.mark_notifications_read() returns void
 language sql security definer set search_path = public as $$
   update public.notifications set read = true where recipient_id = auth.uid() and not read;
@@ -544,6 +614,8 @@ revoke all on function public.verify_landlord(uuid)                    from publ
 revoke all on function public.set_account_status(uuid, text, text)     from public;
 revoke all on function public.set_room_hidden(uuid, boolean, text)     from public;
 revoke all on function public.clear_room_photo(uuid, text)             from public;
+revoke all on function public.delete_room(uuid)                        from public;
+revoke all on function public.set_room_bed_count(uuid, integer)        from public;
 revoke all on function public.mark_notifications_read()                from public;
 revoke all on function public.send_test_alert()                        from public;
 grant execute on function public.reserve_bed(uuid, integer, text, text) to authenticated;
@@ -554,6 +626,8 @@ grant execute on function public.verify_landlord(uuid)                  to authe
 grant execute on function public.set_account_status(uuid, text, text)   to authenticated;
 grant execute on function public.set_room_hidden(uuid, boolean, text)   to authenticated;
 grant execute on function public.clear_room_photo(uuid, text)           to authenticated;
+grant execute on function public.delete_room(uuid)                      to authenticated;
+grant execute on function public.set_room_bed_count(uuid, integer)      to authenticated;
 grant execute on function public.mark_notifications_read()              to authenticated;
 grant execute on function public.send_test_alert()                      to authenticated;
 grant execute on function public.has_admin()                            to anon, authenticated;

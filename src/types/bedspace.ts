@@ -19,6 +19,7 @@ export interface Listing {
   roomId?: string;
   /** Owner of the room (the landlord's user id). */
   landlordId?: string;
+  shortLabel?: string;
   /** True when an admin has hidden this listing from tenants. */
   hidden?: boolean;
   /** Map pin, if the landlord has set one. */
