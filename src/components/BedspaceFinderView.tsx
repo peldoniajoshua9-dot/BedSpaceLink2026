@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { BedDouble, Check, List as ListIcon, Map as MapIcon, Search, Sun } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BedDouble, Check, List as ListIcon, Map as MapIcon, MapPin, Search, Sun } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Listing, RoommatePref } from '../types/bedspace';
 import { ReservationModal } from './Modals';
@@ -42,6 +42,8 @@ export function RoomThumbnail({ listing }: { listing: Listing }) {
 export function BedspaceFinderView() {
   const { listings, activePrefs, togglePref, selectListingBed } = useBedspace();
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [mapFocus, setMapFocus] = useState<{ id: string; n: number } | null>(null);
+  const mapTopRef = useRef<HTMLDivElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [policyFilter, setPolicyFilter] = useState('all');
   const [maxRate, setMaxRate] = useState('99999');
@@ -64,6 +66,13 @@ export function BedspaceFinderView() {
       return matchesQuery && matchesPolicy && matchesRate;
     });
   }, [listings, maxRate, policyFilter, searchQuery]);
+
+  // After "View on map", bring the map into view (matters on phones, where the list is long).
+  useEffect(() => {
+    if (mapFocus && viewMode === 'map') {
+      mapTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [mapFocus, viewMode]);
 
   const computeMatch = (item: Listing) => {
     let score = item.baseMatch;
@@ -221,13 +230,16 @@ export function BedspaceFinderView() {
           </button>
         </section>
       ) : viewMode === 'map' ? (
+        <div ref={mapTopRef} className="scroll-mt-4">
         <ListingsMap
+          focus={mapFocus}
           listings={filteredListings}
           onReserve={(listing) => {
             const bed = listing.beds.find((b) => b.status === 'Available');
             if (bed) setActiveBooking({ listing, bedId: bed.id });
           }}
         />
+        </div>
       ) : (
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
           {filteredListings.map((item) => {
@@ -262,6 +274,23 @@ export function BedspaceFinderView() {
                         <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
                           {item.location}
                         </p>
+                        {typeof item.latitude === 'number' && typeof item.longitude === 'number' ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setViewMode('map');
+                              setMapFocus({ id: item.id, n: Date.now() });
+                            }}
+                            className="mt-1 inline-flex items-center gap-1 py-1 font-label text-[12px] font-semibold text-light-primary hover:underline cursor-pointer"
+                          >
+                            <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                            View on map
+                          </button>
+                        ) : (
+                          <span className="mt-1 block font-label text-[11px] text-light-on-surface-variant">
+                            No map pin yet
+                          </span>
+                        )}
                       </div>
                       <span className="font-mono text-[13px] font-medium tabular-nums text-deep-cobalt bg-ice-tint px-2.5 py-1 rounded-full shrink-0">
                         ₱{item.rate.toLocaleString()}/mo

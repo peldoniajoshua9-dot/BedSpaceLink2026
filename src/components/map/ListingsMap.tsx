@@ -33,7 +33,17 @@ function buildPopup(listing: Listing, onReserve: (l: Listing) => void): HTMLElem
     (free > 0 ? 'background:#005DAC;color:#fff;cursor:pointer;' : 'background:#e0e0e0;color:#777;cursor:not-allowed;');
   button.addEventListener('click', () => onReserve(listing));
 
-  root.append(title, where, info, button);
+  const nodes: HTMLElement[] = [title, where, info, button];
+  if (typeof listing.latitude === 'number' && typeof listing.longitude === 'number') {
+    const directions = document.createElement('a');
+    directions.href = `https://www.google.com/maps/search/?api=1&query=${listing.latitude},${listing.longitude}`;
+    directions.target = '_blank';
+    directions.rel = 'noopener noreferrer';
+    directions.textContent = 'Get directions';
+    directions.style.cssText = 'margin-top:2px;font-size:12px;font-weight:600;color:#005DAC;text-decoration:underline;';
+    nodes.push(directions);
+  }
+  root.append(...nodes);
   return root;
 }
 
@@ -41,13 +51,17 @@ function buildPopup(listing: Listing, onReserve: (l: Listing) => void): HTMLElem
 export function ListingsMap({
   listings,
   onReserve,
+  focus,
 }: {
   listings: Listing[];
   onReserve: (listing: Listing) => void;
+  /** Zoom to this listing's pin and open its popup. Change `n` to re-trigger for the same listing. */
+  focus?: { id: string; n: number } | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  const markersRef = useRef(new Map<string, L.Marker>());
   const onReserveRef = useRef(onReserve);
   onReserveRef.current = onReserve;
 
@@ -65,6 +79,7 @@ export function ListingsMap({
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
+      markersRef.current.clear();
     };
   }, []);
 
@@ -73,17 +88,33 @@ export function ListingsMap({
     const layer = layerRef.current;
     if (!map || !layer) return;
     layer.clearLayers();
+    markersRef.current.clear();
     const points: L.LatLngTuple[] = [];
     pinned.forEach((l) => {
       const at: L.LatLngTuple = [l.latitude as number, l.longitude as number];
       points.push(at);
-      L.marker(at, { icon: pinIcon(), title: l.title })
+      const marker = L.marker(at, { icon: pinIcon(), title: l.title })
         .bindPopup(buildPopup(l, (x) => onReserveRef.current(x)))
         .addTo(layer);
+      markersRef.current.set(l.id, marker);
     });
     if (points.length === 1) map.setView(points[0], 15);
     else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 16 });
   }, [pinned.map((l) => `${l.id}:${l.latitude}:${l.longitude}:${l.beds.filter((b) => b.status === 'Available').length}`).join('|')]);
+
+  // Runs after the pins are drawn (effects run in order), so the marker exists.
+  useEffect(() => {
+    if (!focus) return;
+    const timer = window.setTimeout(() => {
+      const map = mapRef.current;
+      const marker = markersRef.current.get(focus.id);
+      if (!map || !marker) return;
+      map.invalidateSize();
+      map.setView(marker.getLatLng(), 17, { animate: true });
+      marker.openPopup();
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [focus]);
 
   const missing = listings.length - pinned.length;
 
