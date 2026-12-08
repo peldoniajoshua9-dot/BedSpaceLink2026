@@ -75,8 +75,11 @@ create table if not exists public.beds (
   room_id uuid not null references public.rooms(id) on delete cascade,
   code    text not null,
   status  text not null default 'Available' check (status in ('Available','Reserved','Occupied')),
+  photo   text not null default '',
   unique (room_id, code)
 );
+-- Each bedspace has its own photo slot (address of a file in the room-photos bucket).
+alter table public.beds add column if not exists photo text not null default '';
 
 -- Who holds a bed. Kept apart from `beds` so tenants browsing listings
 -- can see availability but never other tenants' names.
@@ -585,10 +588,12 @@ begin
 
   v_urls := v_room.photos;
   if v_room.image <> '' and not (v_room.image = any(v_urls)) then v_urls := v_urls || v_room.image; end if;
+  v_urls := v_urls || coalesce((select array_agg(photo) from public.beds where room_id = p_room and photo <> ''), '{}');
   if cardinality(v_urls) = 0 then return '{}'::text[]; end if;
 
   select full_name into v_actor from public.profiles where id = auth.uid();
   update public.rooms set image = '', photos = '{}' where id = p_room;
+  update public.beds set photo = '' where room_id = p_room;
   insert into public.audit_log (actor_id, actor_name, action, target_id, target_name, detail)
   values (auth.uid(), v_actor, 'Removed room photo', v_room.landlord_id, v_room.name, v_reason);
   insert into public.notifications (recipient_id, channel, body)
@@ -614,18 +619,22 @@ begin
   end if;
   v_urls := v_room.photos;
   if v_room.image <> '' and not (v_room.image = any(v_urls)) then v_urls := v_urls || v_room.image; end if;
+  v_urls := v_urls || coalesce((select array_agg(photo) from public.beds where room_id = p_room and photo <> ''), '{}');
   delete from public.rooms where id = p_room;
   return v_urls;
 end $$;
 
 -- Landlord changes how many bedspaces a room has (1-12). New beds are added after the
--- existing ones; only Available beds can be removed.
-create or replace function public.set_room_bed_count(p_room uuid, p_count integer)
-returns void language plpgsql security definer set search_path = public as $$
+-- existing ones; only Available beds can be removed. Returns the photo addresses of removed
+-- beds so the files can be deleted too.
+drop function if exists public.set_room_bed_count(uuid, integer);
+create function public.set_room_bed_count(p_room uuid, p_count integer)
+returns text[] language plpgsql security definer set search_path = public as $$
 declare
   v_n       integer;
   v_i       integer := 0;
-  v_removed integer;
+  v_removed integer := 0;
+  v_urls    text[] := '{}';
 begin
   if p_count is null or p_count < 1 or p_count > 12 then raise exception 'Bedspaces must be between 1 and 12.'; end if;
   perform 1 from public.rooms where id = p_room and landlord_id = auth.uid() for update;
@@ -646,13 +655,43 @@ begin
       select id from public.beds
        where room_id = p_room and status = 'Available'
        order by code desc limit (v_n - p_count)
+    ), gone as (
+      delete from public.beds where id in (select id from doomed) returning photo
     )
-    delete from public.beds where id in (select id from doomed);
-    get diagnostics v_removed = row_count;
+    select count(*), coalesce(array_agg(photo) filter (where photo <> ''), '{}')
+      into v_removed, v_urls from gone;
     if v_removed < v_n - p_count then
       raise exception 'Cannot remove that many bedspaces. Free up reserved or occupied beds first.';
     end if;
   end if;
+  return v_urls;
+end $$;
+
+-- Landlord sets the photo of each bedspace in one of their rooms. `p_photos` maps the bed code
+-- to a photo address, e.g. {"A1": "https://...", "A2": ""} (empty = no photo). Beds not listed are
+-- left alone. Returns the old photo addresses that were replaced so the files can be deleted.
+create or replace function public.set_bed_photos(p_room uuid, p_photos jsonb)
+returns text[] language plpgsql security definer set search_path = public as $$
+declare
+  v_old  text[] := '{}';
+  v_bed  record;
+  v_new  text;
+begin
+  perform 1 from public.rooms where id = p_room and landlord_id = auth.uid() for update;
+  if not found then raise exception 'Room not found.'; end if;
+  if p_photos is null or jsonb_typeof(p_photos) <> 'object' then return v_old; end if;
+
+  for v_bed in select id, code, photo from public.beds where room_id = p_room loop
+    if (p_photos -> v_bed.code) is not null then
+      v_new := coalesce(p_photos ->> v_bed.code, '');
+      if length(v_new) > 600 then raise exception 'Photo address is too long.'; end if;
+      if v_new is distinct from v_bed.photo then
+        if v_bed.photo <> '' then v_old := v_old || v_bed.photo; end if;
+        update public.beds set photo = v_new where id = v_bed.id;
+      end if;
+    end if;
+  end loop;
+  return v_old;
 end $$;
 
 -- Landlords may edit their rooms, but never change the owner or un-hide a listing an admin hid.
@@ -820,6 +859,7 @@ revoke all on function public.set_room_hidden(uuid, boolean, text)     from publ
 revoke all on function public.clear_room_photo(uuid, text)             from public;
 revoke all on function public.delete_room(uuid)                        from public;
 revoke all on function public.set_room_bed_count(uuid, integer)        from public;
+revoke all on function public.set_bed_photos(uuid, jsonb)               from public;
 revoke all on function public.my_reservations()                        from public;
 revoke all on function public.confirm_email(uuid)                      from public;
 revoke all on function public.request_password_reset(text)             from public;
@@ -836,6 +876,7 @@ grant execute on function public.set_room_hidden(uuid, boolean, text)   to authe
 grant execute on function public.clear_room_photo(uuid, text)           to authenticated;
 grant execute on function public.delete_room(uuid)                      to authenticated;
 grant execute on function public.set_room_bed_count(uuid, integer)      to authenticated;
+grant execute on function public.set_bed_photos(uuid, jsonb)             to authenticated;
 grant execute on function public.my_reservations()                      to authenticated;
 grant execute on function public.confirm_email(uuid)                    to authenticated;
 grant execute on function public.request_password_reset(text)           to anon, authenticated;

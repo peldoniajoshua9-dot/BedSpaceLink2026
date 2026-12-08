@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
-import { BedDouble, Check, ExternalLink, MapPin, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BedDouble, Check, ExternalLink, MapPin, Maximize2, X } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Listing, RoommatePref } from '../types/bedspace';
 import { PhotoGallery } from './PhotoGallery';
+import { PhotoViewer } from './PhotoViewer';
 import { RoomMiniMap } from './map/RoomMiniMap';
 
 const PREF_LABEL: Record<RoommatePref, string> = {
@@ -10,6 +11,30 @@ const PREF_LABEL: Record<RoommatePref, string> = {
   nonsmoking: 'Non-smoking',
   early: 'Early riser',
 };
+
+/** A bedspace's own photo, or a placeholder when it has none (or it fails to load). */
+function BedPhoto({ src, code }: { src?: string; code: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-light-on-surface-variant">
+        <BedDouble className="w-6 h-6" aria-hidden="true" />
+        <span className="font-label text-[11px]">No photo yet</span>
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={`Bedspace ${code}`}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="w-full h-full object-cover"
+    />
+  );
+}
 
 interface Props {
   listing: Listing | null;
@@ -22,6 +47,7 @@ interface Props {
 
 export function RoomDetailModal({ listing, matchPct, activePrefs, onClose, onReserve, onViewOnMap }: Props) {
   const { selectListingBed } = useBedspace();
+  const [viewer, setViewer] = useState<{ src: string; label: string } | null>(null);
 
   useEffect(() => {
     if (!listing) return;
@@ -147,39 +173,59 @@ export function RoomDetailModal({ listing, matchPct, activePrefs, onClose, onRes
             <h3 className="font-headline text-[15px] font-semibold text-light-on-surface">Bedspaces</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {listing.beds.map((bed) => {
-                if (bed.status !== 'Available') {
-                  return (
+                const available = bed.status === 'Available';
+                const isSelected = available && listing.selectedBed === bed.id;
+                return (
+                  <div
+                    key={bed.id}
+                    className={`rounded border overflow-hidden flex flex-col min-w-0 ${
+                      isSelected
+                        ? 'border-royal-blue ring-1 ring-royal-blue'
+                        : 'border-light-outline-variant'
+                    } ${available ? 'bg-light-surface-container-lowest' : 'bg-light-surface-container'}`}
+                  >
+                    <div className="relative aspect-[4/3] bg-light-surface-container-low">
+                      {available ? (
+                        <button
+                          type="button"
+                          onClick={() => selectListingBed(listing.id, bed.id)}
+                          aria-pressed={isSelected}
+                          aria-label={`Select bedspace ${bed.label}`}
+                          className="block w-full h-full cursor-pointer"
+                        >
+                          <BedPhoto src={bed.photo} code={bed.label} />
+                        </button>
+                      ) : (
+                        <div className="w-full h-full opacity-60">
+                          <BedPhoto src={bed.photo} code={bed.label} />
+                        </div>
+                      )}
+                      {bed.photo && (
+                        <button
+                          type="button"
+                          onClick={() => setViewer({ src: bed.photo as string, label: `Bedspace ${bed.label}` })}
+                          aria-label={`View photo of bedspace ${bed.label} full size`}
+                          className="absolute top-1.5 right-1.5 w-8 h-8 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant flex items-center justify-center text-light-on-surface cursor-pointer"
+                        >
+                          <Maximize2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
                     <div
-                      key={bed.id}
-                      className="p-3 rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant flex items-center gap-2 min-w-0"
+                      className={`px-2.5 py-2 flex items-center gap-1.5 min-w-0 ${
+                        isSelected ? 'bg-ice-tint text-deep-cobalt' : available ? 'text-light-on-surface' : 'text-light-on-surface-variant'
+                      }`}
                     >
-                      <BedDouble className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      {isSelected ? (
+                        <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <BedDouble className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      )}
                       <span className="font-label text-[12px] font-semibold truncate">
                         {bed.label} · {bed.status}
                       </span>
                     </div>
-                  );
-                }
-                const isSelected = listing.selectedBed === bed.id;
-                return (
-                  <button
-                    key={bed.id}
-                    type="button"
-                    onClick={() => selectListingBed(listing.id, bed.id)}
-                    aria-pressed={isSelected}
-                    className={`p-3 rounded border flex items-center gap-2 min-w-0 text-left cursor-pointer transition-colors duration-150 ${
-                      isSelected
-                        ? 'border-royal-blue bg-ice-tint text-deep-cobalt'
-                        : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-royal-blue'
-                    }`}
-                  >
-                    {isSelected ? (
-                      <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <BedDouble className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    )}
-                    <span className="font-label text-[12px] font-semibold truncate">{bed.label} · Available</span>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -242,6 +288,7 @@ export function RoomDetailModal({ listing, matchPct, activePrefs, onClose, onRes
           </div>
         </div>
       </div>
+      {viewer && <PhotoViewer src={viewer.src} label={viewer.label} onClose={() => setViewer(null)} />}
     </div>
   );
 }

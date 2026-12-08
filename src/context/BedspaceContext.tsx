@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 import { removeRoomPhoto, uploadPhotoItems } from '../lib/roomPhotos';
+import { bedCodeAt } from '../lib/bedCodes';
 import type {
   ActiveScreen,
   Applicant,
@@ -11,6 +12,7 @@ import type {
   Listing,
   NewRoomInput,
   RoomPhotoItem,
+  BedPhotoMap,
   NotificationLog,
   ReceiptRecord,
   RoomOccupancy,
@@ -56,8 +58,8 @@ interface BedspaceContextValue {
   recordInvoicePayment: (invoiceId: string, amount: number) => Promise<ReceiptRecord | null>;
   generateMonthlyInvoice: () => Promise<number>;
   verifyApplicant: (applicantId: string) => Promise<void>;
-  createRoom: (input: NewRoomInput, photos: RoomPhotoItem[]) => Promise<boolean>;
-  updateRoom: (roomId: string, input: NewRoomInput, photos: RoomPhotoItem[]) => Promise<boolean>;
+  createRoom: (input: NewRoomInput, photos: RoomPhotoItem[], bedPhotos: BedPhotoMap) => Promise<boolean>;
+  updateRoom: (roomId: string, input: NewRoomInput, photos: RoomPhotoItem[], bedPhotos: BedPhotoMap) => Promise<boolean>;
   deleteRoom: (roomId: string) => Promise<boolean>;
   updateRoomLocation: (roomId: string, latitude: number, longitude: number) => Promise<boolean>;
   /** Accounts are now created on the sign-in screen; this only shows a hint. */
@@ -81,6 +83,7 @@ interface BedRow {
   id: string;
   code: string;
   status: BedStatus;
+  photo: string | null;
   bed_assignments: { tenant_name: string } | { tenant_name: string }[] | null;
 }
 
@@ -194,6 +197,7 @@ function toRoom(row: RoomRow): RoomOccupancy {
       dbId: b.id,
       code: b.code,
       status: b.status,
+      photo: b.photo ?? '',
       tenant: b.status === 'Available' ? 'Open slot' : (assignmentName(b.bed_assignments) ?? 'Assigned Tenant'),
     })),
   };
@@ -292,7 +296,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
       supabase
         .from('rooms')
         .select(
-          'id, landlord_id, is_hidden, latitude, longitude, name, short_label, location, policy, rate, deposit, image, photos, fallback_image, base_match, tags, amenities, beds(id, code, status, bed_assignments(tenant_name))'
+          'id, landlord_id, is_hidden, latitude, longitude, name, short_label, location, policy, rate, deposit, image, photos, fallback_image, base_match, tags, amenities, beds(id, code, status, photo, bed_assignments(tenant_name))'
         )
         .order('created_at', { ascending: true }),
       supabase
@@ -383,6 +387,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
           dbId: b.dbId,
           label: b.code,
           status: b.status,
+          photo: b.photo,
         }));
         const chosen = selectedBeds[row.id];
         const stillAvailable = beds.some((b) => b.id === chosen && b.status === 'Available');
@@ -555,13 +560,16 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createRoom = useCallback<BedspaceContextValue['createRoom']>(
-    async (input, photos) => {
+    async (input, photos, bedPhotos) => {
       if (!userId) return false;
       let uploaded: string[] = [];
       try {
-        const result = await uploadPhotoItems(userId, photos);
+        // Room photos and bedspace photos go up together; split the results afterwards.
+        const codes = Array.from({ length: input.bedCount }, (_, i) => bedCodeAt(i));
+        const result = await uploadPhotoItems(userId, [...photos, ...codes.map((c) => bedPhotos[c] ?? { key: c })]);
         uploaded = result.uploaded;
-        const urls = result.urls;
+        const urls = result.urls.slice(0, photos.length);
+        const bedUrls = result.urls.slice(photos.length);
 
         const { data: room, error: roomError } = await supabase
           .from('rooms')
@@ -584,9 +592,10 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
           .single();
         if (roomError || !room) throw new Error(roomError?.message ?? 'Could not save the room.');
 
-        const beds = Array.from({ length: input.bedCount }, (_, i) => ({
+        const beds = codes.map((code, i) => ({
           room_id: room.id as string,
-          code: `${String.fromCharCode(65 + Math.floor(i / 2))}${(i % 2) + 1}`,
+          code,
+          photo: bedUrls[i] ?? '',
         }));
         const { error: bedsError } = await supabase.from('beds').insert(beds);
         if (bedsError) throw new Error(bedsError.message);
@@ -604,19 +613,24 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateRoom = useCallback<BedspaceContextValue['updateRoom']>(
-    async (roomId, input, photos) => {
+    async (roomId, input, photos, bedPhotos) => {
       if (!userId) return false;
       const current = roomRows.find((r) => r.id === roomId);
       if (!current) return false;
       let uploaded: string[] = [];
       try {
-        const result = await uploadPhotoItems(userId, photos);
+        const bedCodes = Object.keys(bedPhotos);
+        const result = await uploadPhotoItems(userId, [...photos, ...bedCodes.map((c) => bedPhotos[c] ?? { key: c })]);
         uploaded = result.uploaded;
-        const urls = result.urls;
+        const urls = result.urls.slice(0, photos.length);
+        const bedUrls = result.urls.slice(photos.length);
 
+        const staleFiles: string[] = [];
         if (input.bedCount !== (current.beds?.length ?? 0)) {
-          const { error } = await supabase.rpc('set_room_bed_count', { p_room: roomId, p_count: input.bedCount });
+          const { data, error } = await supabase.rpc('set_room_bed_count', { p_room: roomId, p_count: input.bedCount });
           if (error) throw new Error(error.message);
+          // Photos of bedspaces that were removed.
+          if (Array.isArray(data)) staleFiles.push(...data.map(String));
         }
 
         const patch: Record<string, unknown> = {
@@ -636,9 +650,22 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         const { error } = await supabase.from('rooms').update(patch).eq('id', roomId);
         if (error) throw new Error(error.message);
 
-        // Delete the files of photos the landlord took out of the gallery.
+        // Save each bedspace's photo (beds are matched by code).
+        const bedMap: Record<string, string> = {};
+        bedCodes.forEach((code, i) => {
+          bedMap[code] = bedUrls[i] ?? '';
+        });
+        const { data: replaced, error: bedPhotoError } = await supabase.rpc('set_bed_photos', {
+          p_room: roomId,
+          p_photos: bedMap,
+        });
+        if (bedPhotoError) throw new Error(bedPhotoError.message);
+        if (Array.isArray(replaced)) staleFiles.push(...replaced.map(String));
+
+        // Delete the files of photos the landlord took out of the gallery or replaced.
         const before = [...(current.photos ?? []), ...(current.image ? [current.image] : [])];
-        new Set(before.filter((url) => !urls.includes(url))).forEach((url) => void removeRoomPhoto(url));
+        before.filter((url) => !urls.includes(url)).forEach((url) => staleFiles.push(url));
+        new Set(staleFiles).forEach((url) => void removeRoomPhoto(url));
 
         showToast(`${input.name.trim()} updated.`, 'success');
         void refresh();

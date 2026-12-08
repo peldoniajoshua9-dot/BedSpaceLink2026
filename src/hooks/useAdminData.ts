@@ -89,7 +89,7 @@ interface RoomRow {
   location: string;
   rate: number;
   landlord_id: string;
-  beds: { status: 'Available' | 'Reserved' | 'Occupied' }[] | null;
+  beds: { status: 'Available' | 'Reserved' | 'Occupied'; photo: string | null }[] | null;
 }
 
 interface InvoiceRow {
@@ -151,7 +151,7 @@ export function useAdminData() {
           .order('created_at', { ascending: false }),
         supabase
           .from('rooms')
-          .select('id, image, photos, is_hidden, name, short_label, location, rate, landlord_id, beds(status)')
+          .select('id, image, photos, is_hidden, name, short_label, location, rate, landlord_id, beds(status, photo)')
           .order('created_at', { ascending: false }),
         supabase
           .from('invoices')
@@ -197,7 +197,8 @@ export function useAdminData() {
           return {
             id: r.id,
             image: r.photos?.[0] ?? r.image,
-            photoCount: r.photos && r.photos.length > 0 ? r.photos.length : r.image ? 1 : 0,
+            photoCount:
+              (r.photos && r.photos.length > 0 ? r.photos.length : r.image ? 1 : 0) + beds.filter((b) => b.photo).length,
             hidden: r.is_hidden,
             name: r.name,
             shortLabel: r.short_label,

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ImagePlus, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BedDouble, ChevronLeft, ChevronRight, ImagePlus, X } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import { MAX_PHOTOS, photoProblem } from '../lib/roomPhotos';
-import type { Listing, RoomPhotoItem, RoomPolicy, RoommatePref } from '../types/bedspace';
+import { plannedBedCodes } from '../lib/bedCodes';
+import type { BedPhotoMap, Listing, RoomPhotoItem, RoomPolicy, RoommatePref } from '../types/bedspace';
 import { LocationPicker } from './map/LocationPicker';
 import type { LatLng } from './map/LocationPicker';
 
@@ -48,6 +49,14 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
   const [photos, setPhotos] = useState<RoomPhotoItem[]>(() =>
     (room?.photos ?? []).map((url) => ({ key: url, url }))
   );
+  // One photo slot per bedspace, keyed by bed code.
+  const [bedPhotos, setBedPhotos] = useState<BedPhotoMap>(() =>
+    Object.fromEntries(
+      (room?.beds ?? []).filter((b) => b.photo).map((b) => [b.id, { key: b.photo as string, url: b.photo }])
+    )
+  );
+  const bedFileRef = useRef<HTMLInputElement>(null);
+  const pickingBed = useRef<string | null>(null);
   // Preview addresses for photos picked this session (not uploaded yet).
   const previews = useRef(new Map<string, string>());
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +116,43 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
       return next;
     });
 
+  // The bed codes this room will have, following the "Bedspaces" number.
+  const bedCodes = useMemo(() => {
+    const n = Number(bedCount);
+    if (!Number.isInteger(n) || n < 1 || n > 12) return [];
+    return plannedBedCodes((room?.beds ?? []).map((b) => ({ code: b.id, status: b.status })), n);
+  }, [bedCount, room]);
+
+  const setBedPhoto = (code: string, file: File | undefined) => {
+    if (!file) return;
+    const problem = photoProblem(file);
+    if (problem) {
+      showToast(`${file.name}: ${problem}`);
+      return;
+    }
+    const old = bedPhotos[code];
+    if (old) {
+      const oldPreview = previews.current.get(old.key);
+      if (oldPreview) {
+        URL.revokeObjectURL(oldPreview);
+        previews.current.delete(old.key);
+      }
+    }
+    const key = crypto.randomUUID();
+    previews.current.set(key, URL.createObjectURL(file));
+    setBedPhotos((prev) => ({ ...prev, [code]: { key, file } }));
+  };
+
+  const clearBedPhoto = (code: string) => {
+    const old = bedPhotos[code];
+    const preview = old ? previews.current.get(old.key) : undefined;
+    if (old && preview) {
+      URL.revokeObjectURL(preview);
+      previews.current.delete(old.key);
+    }
+    setBedPhotos((prev) => ({ ...prev, [code]: null }));
+  };
+
   const toggleTag = (id: RoommatePref) =>
     setTags((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]));
 
@@ -141,7 +187,10 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
       latitude: pin?.lat ?? null,
       longitude: pin?.lng ?? null,
     };
-    const ok = room ? await updateRoom(room.id, input, photos) : await createRoom(input, photos);
+    const bedPhotoMap: BedPhotoMap = Object.fromEntries(bedCodes.map((c) => [c, bedPhotos[c] ?? null]));
+    const ok = room
+      ? await updateRoom(room.id, input, photos, bedPhotoMap)
+      : await createRoom(input, photos, bedPhotoMap);
     setSaving(false);
     if (ok) onClose();
   };
@@ -308,6 +357,80 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
             <p className="font-body text-[12px] text-light-on-surface-variant -mt-2">
               Lowering the bedspace count only removes free beds. Reserved or occupied beds must be set to Available first.
             </p>
+          )}
+
+          {bedCodes.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <span className="font-label text-[12px] font-semibold text-light-on-surface-variant">
+                Bedspace photos (optional)
+              </span>
+              <input
+                ref={bedFileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  if (pickingBed.current) setBedPhoto(pickingBed.current, e.target.files?.[0]);
+                  pickingBed.current = null;
+                  e.target.value = '';
+                }}
+              />
+              <ul className="grid grid-cols-2 min-[480px]:grid-cols-3 gap-2">
+                {bedCodes.map((code) => {
+                  const item = bedPhotos[code];
+                  const src = item ? srcOf(item) : '';
+                  return (
+                    <li key={code} className="flex flex-col gap-1">
+                      <div className="relative aspect-[4/3] rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
+                        {src ? (
+                          <>
+                            <img src={src} alt={`Bedspace ${code}`} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => clearBedPhoto(code)}
+                              disabled={saving}
+                              aria-label={`Remove photo of bedspace ${code}`}
+                              className="absolute top-1 right-1 w-7 h-7 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant flex items-center justify-center text-light-error cursor-pointer disabled:opacity-50"
+                            >
+                              <X className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          </>
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => {
+                            pickingBed.current = code;
+                            bedFileRef.current?.click();
+                          }}
+                          className={
+                            src
+                              ? 'absolute bottom-1 right-1 px-2.5 py-1 rounded bg-light-surface-container-lowest/95 border border-light-outline-variant font-label text-[11px] font-semibold cursor-pointer disabled:opacity-50'
+                              : 'absolute inset-0 w-full h-full flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant hover:bg-ice-tint cursor-pointer disabled:opacity-50'
+                          }
+                        >
+                          {src ? (
+                            'Change'
+                          ) : (
+                            <>
+                              <ImagePlus className="w-5 h-5" aria-hidden="true" />
+                              <span className="font-label text-[12px] font-semibold">Add photo</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <span className="inline-flex items-center gap-1 font-label text-[12px] font-semibold text-light-on-surface">
+                        <BedDouble className="w-3.5 h-3.5 text-light-on-surface-variant" aria-hidden="true" />
+                        Bed {code}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="font-body text-[12px] text-light-on-surface-variant">
+                Each bedspace has its own photo, so tenants can see exactly what they are reserving.
+              </p>
+            </div>
           )}
 
           <div className="flex flex-col gap-1">

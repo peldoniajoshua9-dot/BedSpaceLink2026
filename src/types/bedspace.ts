@@ -12,6 +12,8 @@ export interface BedSlot {
   dbId?: string;
   label: string;
   status: BedStatus;
+  /** This bedspace's own photo (empty when the landlord hasn't added one). */
+  photo?: string;
 }
 
 export interface Listing {
@@ -48,6 +50,7 @@ export interface MatrixBed {
   code: string;
   tenant: string;
   status: BedStatus;
+  photo?: string;
 }
 
 export interface RoomOccupancy {
@@ -125,3 +128,6 @@ export interface RoomPhotoItem {
   url?: string;
   file?: File;
 }
+
+/** Photo slot of each bedspace in the room editor, by bed code. `null` = no photo. */
+export type BedPhotoMap = Record<string, RoomPhotoItem | null>;

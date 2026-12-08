@@ -7,7 +7,7 @@ React 19 + Vite + Tailwind v4, backed by **Supabase** (Auth, Postgres, Realtime)
 
 1. Create a project at https://supabase.com.
 2. In **SQL Editor** > New query, paste and run `supabase/1_schema.sql` (tables, security rules, server functions), then `supabase/2_storage.sql` (room photo storage). Both are safe to re-run.
-   **Upgrading an existing project?** Re-run `1_schema.sql` to add multi-photo galleries (it adds `rooms.photos`,
+   **Upgrading an existing project?** Re-run `1_schema.sql` to add multi-photo galleries (it adds `rooms.photos` and `beds.photo`,
    turns each room's current photo into a one-photo gallery, and updates `clear_room_photo` / `delete_room`).
 3. In **Authentication > Providers > Email**, turn off "Confirm email" while developing
    (or keep it on and confirm via the email link before signing in).
@@ -19,7 +19,7 @@ React 19 + Vite + Tailwind v4, backed by **Supabase** (Auth, Postgres, Realtime)
 
 1. Open the app > **Create account** > role **Admin** (only one admin can ever exist).
 2. Register a landlord, then sign in as admin and verify them on the Admin screen.
-3. Sign in as the landlord and use **My rooms > Add room** to list a room with up to 8 photos (the first is the cover). (`supabase/3_seed_optional.sql` adds a sample room if you want one.)
+3. Sign in as the landlord and use **My rooms > Add room** to list a room with up to 8 photos (the first is the cover) and one photo per bedspace. (`supabase/3_seed_optional.sql` adds a sample room if you want one.)
 4. Register a tenant and reserve a bed.
 
 ## Admin dashboard
