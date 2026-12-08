@@ -18,7 +18,11 @@ import { ForgotPasswordForm } from './ForgotPasswordForm';
 
 type Mode = 'signin' | 'register';
 
-const ROLES: Role[] = ['tenant', 'landlord', 'admin'];
+/** The admin sign-in lives at /admin; the public page never offers the Admin role. */
+const IS_ADMIN_PAGE =
+  typeof window !== 'undefined' && /^\/admin(\/|$)/i.test(window.location.pathname);
+
+const ROLES: Role[] = IS_ADMIN_PAGE ? ['admin'] : ['tenant', 'landlord'];
 
 const INPUT_BASE =
   'w-full rounded border border-light-outline-variant bg-light-surface-container-lowest py-2.5 text-[14px] leading-[20px] text-light-on-surface placeholder:text-light-on-surface-variant focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none';
@@ -45,7 +49,7 @@ export function LoginView() {
   const [forgot, setForgot] = useState(false);
 
   // Sign-in fields
-  const [role, setRole] = useState<Role>('tenant');
+  const [role, setRole] = useState<Role>(IS_ADMIN_PAGE ? 'admin' : 'tenant');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -53,7 +57,7 @@ export function LoginView() {
   const [remember, setRemember] = useState(false);
 
   // Registration fields
-  const [regRole, setRegRole] = useState<Role>('tenant');
+  const [regRole, setRegRole] = useState<Role>(IS_ADMIN_PAGE ? 'admin' : 'tenant');
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regMobile, setRegMobile] = useState('');
@@ -177,7 +181,7 @@ export function LoginView() {
 
       <section className="w-full max-w-[440px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-8 flex flex-col gap-5 sm:gap-6">
         {/* Mode tabs (hidden on the reset page) */}
-        {!forgot && (
+        {!forgot && (!IS_ADMIN_PAGE || !hasAdmin) && (
           <div
             className="grid grid-cols-2 gap-1 p-1 rounded bg-light-surface-container-low border border-light-outline-variant"
             role="tablist"
@@ -214,7 +218,7 @@ export function LoginView() {
           </div>
         )}
 
-        {!hasAdmin && !forgot && (
+        {IS_ADMIN_PAGE && !hasAdmin && !forgot && (
           <div className="rounded border border-royal-blue bg-ice-tint text-deep-cobalt px-3 py-2.5 font-body text-[14px] leading-[20px] flex flex-col gap-1.5">
             <span>No admin account exists yet. Create the first admin to start verifying landlords.</span>
             <button
@@ -236,17 +240,19 @@ export function LoginView() {
           <div className="flex flex-col gap-4">
             <div>
               <h1 className="font-headline text-[24px] leading-[30px] font-semibold text-light-on-surface">
-                Sign in to your account
+                {IS_ADMIN_PAGE ? 'Admin sign in' : 'Sign in to your account'}
               </h1>
               <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant mt-1">
-                Choose your portal role and enter your credentials.
+                {IS_ADMIN_PAGE
+                  ? 'Restricted to platform administrators.'
+                  : 'Choose your portal role and enter your credentials.'}
               </p>
             </div>
 
             <form onSubmit={handleSignIn} className="flex flex-col gap-4" noValidate>
-              <div className="flex flex-col gap-1.5">
+              <div className={`flex flex-col gap-1.5 ${IS_ADMIN_PAGE ? 'hidden' : ''}`}>
                 <FieldLabel>Account role</FieldLabel>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {ROLES.map((r) => {
                     const active = role === r;
                     return (
@@ -364,13 +370,13 @@ export function LoginView() {
                 Create an account
               </h1>
               <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant mt-1">
-                Register as a tenant or landlord to get started.
+                {IS_ADMIN_PAGE ? 'Create the first administrator account.' : 'Register as a tenant or landlord to get started.'}
               </p>
             </div>
 
             <form onSubmit={handleRegister} className="flex flex-col gap-4" noValidate>
-              <div className={`grid gap-2 ${hasAdmin ? 'grid-cols-2' : 'grid-cols-3'}`}>
-                {(hasAdmin ? (['tenant', 'landlord'] as Role[]) : (['tenant', 'landlord', 'admin'] as Role[])).map((r) => {
+              <div className={`grid gap-2 ${IS_ADMIN_PAGE ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                {ROLES.map((r) => {
                   const active = regRole === r;
                   return (
                     <label
