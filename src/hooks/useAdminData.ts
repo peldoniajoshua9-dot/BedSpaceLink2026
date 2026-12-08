@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { siteUrl, supabase } from '../lib/supabase';
 import { removeRoomPhoto } from '../lib/roomPhotos';
 import type { AccountStatus, Role } from '../context/AuthContext';
 import type { InvoiceStatus } from '../types/bedspace';
@@ -120,7 +120,13 @@ interface AuditRow {
 }
 
 export type AccountAction = 'verify' | 'reject' | 'suspend' | 'reactivate' | 'confirm_email' | 'send_reset';
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export interface ResetLink {
+  link: string;
+  email: string;
+  name: string;
+}
+
+export type ActionResult = { ok: true; resetLink?: ResetLink } | { ok: false; error: string };
 
 /** Platform-wide data for the admin dashboard, kept fresh with Realtime. */
 export function useAdminData() {
@@ -280,22 +286,29 @@ export function useAdminData() {
   const act = useCallback(
     async (userId: string, action: AccountAction, reason = ''): Promise<ActionResult> => {
       if (action === 'send_reset') {
-        const target = usersRef.current.find((u) => u.id === userId);
-        if (!target) return { ok: false, error: 'Account not found.' };
-        // The reset email is sent from the admin's browser; the link brings the person back to this site.
-        const { error: sendError } = await supabase.auth.resetPasswordForEmail(target.email, {
-          redirectTo: window.location.origin,
+        // A server function creates the one-time link; the admin sends it from their own Gmail.
+        const { data, error: fnError } = await supabase.functions.invoke('admin-reset-link', {
+          body: { profileId: userId, redirectTo: siteUrl },
         });
-        if (sendError) {
-          const limited = /rate|too many|seconds|limit/i.test(sendError.message);
-          return {
-            ok: false,
-            error: limited ? 'Too many emails sent. Wait a few minutes and try again.' : sendError.message,
-          };
+        if (fnError || !data?.link) {
+          let message = 'Could not create the reset link.';
+          const response = (fnError as { context?: Response } | null)?.context;
+          if (response && typeof response.json === 'function') {
+            try {
+              const parsed = (await response.json()) as { error?: string };
+              if (parsed.error) message = parsed.error;
+            } catch {
+              /* keep the default message */
+            }
+          }
+          if (/not found|404|failed to send/i.test(fnError?.message ?? '') && message.startsWith('Could not')) {
+            message = 'The reset-link function is not deployed yet. Follow the setup steps for admin-reset-link.';
+          }
+          return { ok: false, error: message };
         }
         await supabase.rpc('log_password_reset_sent', { p_profile_id: userId });
         await load();
-        return { ok: true };
+        return { ok: true, resetLink: { link: data.link as string, email: data.email as string, name: data.name as string } };
       }
 
       const { error: rpcError } =

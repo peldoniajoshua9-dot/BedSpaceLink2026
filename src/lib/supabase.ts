@@ -15,6 +15,11 @@ export const emailLinkProblem: string | null = linkParams.get('error_code')
   ? 'That email link is invalid or has expired. Request a new one.'
   : null;
 
+/** Where email links should send people. Set VITE_SITE_URL to your live site so links never point at localhost. */
+export const siteUrl: string =
+  ((import.meta.env.VITE_SITE_URL as string | undefined) ?? '').trim().replace(/\/$/, '') ||
+  (typeof window !== 'undefined' ? window.location.origin : '');
+
 export const supabaseConfigured = Boolean(url && anonKey);
 
 /** Names (never values) of the variables that are empty, for the setup notice. */

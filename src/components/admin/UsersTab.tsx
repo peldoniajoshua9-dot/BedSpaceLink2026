@@ -135,7 +135,7 @@ export function UsersTab({
                       <ActionButton onClick={() => onAction(u, 'confirm_email')}>Confirm email</ActionButton>
                     )}
                     <ActionButton variant="outline" onClick={() => onAction(u, 'send_reset')}>
-                      Send reset link
+                      Create reset link
                     </ActionButton>
                     {u.status === 'active' ? (
                       <ActionButton variant="danger" onClick={() => onAction(u, 'suspend')}>

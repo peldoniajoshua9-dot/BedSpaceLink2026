@@ -774,7 +774,7 @@ begin
   update public.password_reset_requests set handled_at = now()
    where profile_id = p_profile_id and handled_at is null;
   insert into public.audit_log (actor_id, actor_name, action, target_id, target_name, detail)
-  values (auth.uid(), v_actor, 'Sent password reset', p_profile_id,
+  values (auth.uid(), v_actor, 'Issued password reset link', p_profile_id,
           coalesce(v_target.property_name, v_target.full_name), v_target.email);
 end $$;
 

@@ -127,7 +127,7 @@ export function OverviewTab({
                         {u.email} · asked {formatDateTime(r.requestedAt)}
                       </span>
                     </div>
-                    <ActionButton onClick={() => onAction(u, 'send_reset')}>Send reset link</ActionButton>
+                    <ActionButton onClick={() => onAction(u, 'send_reset')}>Create reset link</ActionButton>
                   </li>
                 );
               })}

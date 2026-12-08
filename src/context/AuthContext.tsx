@@ -14,7 +14,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { emailLinkProblem, openedFromRecoveryLink, supabase } from '../lib/supabase';
+import { emailLinkProblem, openedFromRecoveryLink, siteUrl, supabase } from '../lib/supabase';
 import type { ActiveScreen } from '../types/bedspace';
 
 export type Role = 'tenant' | 'landlord' | 'admin';
@@ -382,7 +382,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (role === 'admin') {
       // Nobody can send an admin a link, so the admin's own link is emailed directly.
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: siteUrl });
       if (error) {
         if (/rate|too many|seconds|limit/i.test(error.message)) {
           return { ok: false, error: 'Too many requests. Please wait a few minutes and try again.' };
