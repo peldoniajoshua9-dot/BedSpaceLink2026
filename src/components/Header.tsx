@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bell, MessageSquare, Receipt } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useBedspace } from '../context/BedspaceContext';
 
 const HEADER_COPY = {
@@ -28,36 +29,51 @@ const HEADER_COPY = {
   },
 };
 
+/** Where an admin should land when they click a notification. */
+function adminTabFor(text: string): string {
+  if (/waiting for email confirmation/i.test(text)) return 'users';
+  if (/password reset requested/i.test(text)) return 'users';
+  if (/verification documents/i.test(text)) return 'verification';
+  if (/listed a new room/i.test(text)) return 'properties';
+  return 'activity';
+}
+
 export function Header() {
+  const { user } = useAuth();
   const {
     activeScreen,
-    setActiveScreen,
     notifications,
     hasUnreadNotifications,
+    unreadCount,
     markNotificationsRead,
+    openAdminTab,
     generateMonthlyInvoice,
     sendTestAlert,
   } = useBedspace();
 
+  const isAdmin = user?.role === 'admin';
   const [notifOpen, setNotifOpen] = useState(false);
   const notifContainerRef = useRef<HTMLDivElement>(null);
 
+  // Alerts stay highlighted while the list is open and are marked read when it closes.
+  const closeNotifs = () => {
+    setNotifOpen(false);
+    if (hasUnreadNotifications) markNotificationsRead();
+  };
+
   useEffect(() => {
     function handleOutside(event: MouseEvent) {
-      if (
-        notifContainerRef.current &&
-        !notifContainerRef.current.contains(event.target as Node)
-      ) {
+      if (notifContainerRef.current && !notifContainerRef.current.contains(event.target as Node)) {
         setNotifOpen(false);
+        if (hasUnreadNotifications) markNotificationsRead();
       }
     }
-    if (notifOpen) {
-      document.addEventListener('mousedown', handleOutside);
-    }
+    if (notifOpen) document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, [notifOpen]);
+  }, [notifOpen, hasUnreadNotifications, markNotificationsRead]);
 
   const copy = HEADER_COPY[activeScreen];
+  const visible = notifications.slice(0, isAdmin ? 8 : 5);
 
   return (
     <header className="bg-light-surface-container-lowest border-b border-light-outline-variant px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
@@ -65,68 +81,100 @@ export function Header() {
         <h1 className="font-headline text-[24px] leading-[30px] tracking-[-0.15px] font-semibold text-light-on-surface">
           {copy.title}
         </h1>
-        <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
-          {copy.subtitle}
-        </p>
+        <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant">{copy.subtitle}</p>
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        {activeScreen !== 'admin' && (
-          <div className="relative" ref={notifContainerRef}>
-            <button
-              type="button"
-              onClick={() => {
-                setNotifOpen((prev) => !prev);
-                markNotificationsRead();
-              }}
-              className="relative inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-ice-tint hover:text-light-primary transition-colors duration-150 cursor-pointer"
-              aria-label="Transaction notifications"
-              aria-expanded={notifOpen}
-            >
-              <Bell className="w-5 h-5" aria-hidden="true" />
-              {hasUnreadNotifications && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-royal-blue" />
-              )}
-            </button>
+        <div className="relative" ref={notifContainerRef}>
+          <button
+            type="button"
+            onClick={() => (notifOpen ? closeNotifs() : setNotifOpen(true))}
+            className="relative inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-ice-tint hover:text-light-primary transition-colors duration-150 cursor-pointer"
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+            aria-expanded={notifOpen}
+          >
+            <Bell className="w-5 h-5" aria-hidden="true" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-light-error text-light-on-error font-label text-[10px] leading-[18px] font-semibold text-center">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </button>
 
-            {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-lg z-30 overflow-hidden">
-                <div className="px-4 py-3 border-b border-light-outline-variant bg-light-surface-container-low flex items-center justify-between">
-                  <span className="font-headline text-[14px] font-semibold text-light-on-surface">
-                    Recent Alerts
-                  </span>
+          {notifOpen && (
+            <div className="absolute right-0 mt-2 w-[22rem] max-w-[90vw] rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-lg z-30 overflow-hidden">
+              <div className="px-4 py-3 border-b border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-2">
+                <span className="font-headline text-[14px] font-semibold text-light-on-surface">
+                  Notifications{unreadCount > 0 ? ` (${unreadCount} new)` : ''}
+                </span>
+                {isAdmin && (
                   <button
                     type="button"
                     onClick={() => {
-                      setNotifOpen(false);
-                      setActiveScreen('admin');
+                      closeNotifs();
+                      openAdminTab('activity');
                     }}
                     className="font-label text-[12px] font-semibold text-light-primary hover:underline cursor-pointer"
                   >
-                    View full log
+                    View all
                   </button>
-                </div>
-                <ul className="divide-y divide-light-outline-variant max-h-72 overflow-y-auto">
-                  {notifications.slice(0, 5).map((item) => (
-                    <li key={item.id} className="px-4 py-3 flex items-start gap-2.5">
-                      <span className="px-1.5 py-0.5 rounded bg-ice-tint text-deep-cobalt font-mono text-[11px] font-medium shrink-0">
-                        {item.channel}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="font-body text-[13px] leading-[18px] text-light-on-surface">
-                          {item.text}
-                        </p>
-                        <span className="font-label text-[11px] text-light-on-surface-variant">
-                          {item.time}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                )}
               </div>
-            )}
-          </div>
-        )}
+
+              {visible.length === 0 ? (
+                <p className="px-4 py-8 text-center font-body text-[13px] text-light-on-surface-variant">
+                  You have no notifications yet.
+                </p>
+              ) : (
+                <ul className="divide-y divide-light-outline-variant max-h-96 overflow-y-auto">
+                  {visible.map((item) => {
+                    const content = (
+                      <>
+                        <span className="px-1.5 py-0.5 rounded bg-ice-tint text-deep-cobalt font-mono text-[11px] font-medium shrink-0">
+                          {item.channel}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={`font-body text-[13px] leading-[18px] text-light-on-surface ${
+                              item.read ? '' : 'font-semibold'
+                            }`}
+                          >
+                            {item.text}
+                          </p>
+                          <span className="font-label text-[11px] text-light-on-surface-variant">{item.time}</span>
+                        </div>
+                        {!item.read && (
+                          <span className="mt-1.5 w-2 h-2 rounded-full bg-royal-blue shrink-0" aria-label="Unread" />
+                        )}
+                      </>
+                    );
+                    const rowClass = `w-full px-4 py-3 flex items-start gap-2.5 text-left ${
+                      item.read ? '' : 'bg-ice-tint/40'
+                    }`;
+                    return (
+                      <li key={item.id}>
+                        {isAdmin ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              closeNotifs();
+                              openAdminTab(adminTabFor(item.text));
+                            }}
+                            className={`${rowClass} hover:bg-ice-tint cursor-pointer`}
+                          >
+                            {content}
+                          </button>
+                        ) : (
+                          <div className={rowClass}>{content}</div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
 
         {activeScreen === 'landlord' && (
           <button
@@ -135,9 +183,7 @@ export function Header() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-deep-cobalt transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Receipt className="w-[18px] h-[18px]" aria-hidden="true" />
-            <span className="font-label text-[14px] font-semibold">
-              Generate monthly invoices
-            </span>
+            <span className="font-label text-[14px] font-semibold">Generate monthly invoices</span>
           </button>
         )}
 

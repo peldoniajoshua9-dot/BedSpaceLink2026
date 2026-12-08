@@ -34,6 +34,11 @@ interface BedspaceContextValue {
   notifications: NotificationLog[];
   receiptsCount: number;
   hasUnreadNotifications: boolean;
+  unreadCount: number;
+  /** Admin only: jump to a dashboard tab (used by the notification bell). */
+  openAdminTab: (tab: string) => void;
+  adminTabRequest: string | null;
+  clearAdminTabRequest: () => void;
   markNotificationsRead: () => void;
   activePrefs: RoommatePref[];
   togglePref: (pref: RoommatePref) => void;
@@ -415,11 +420,20 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         channel: n.channel,
         time: formatRelative(n.created_at),
         text: n.body,
+        read: n.read,
       })),
     [notificationRows]
   );
 
-  const hasUnreadNotifications = notificationRows.some((n) => !n.read);
+  const unreadCount = notificationRows.filter((n) => !n.read).length;
+  const hasUnreadNotifications = unreadCount > 0;
+
+  const [adminTabRequest, setAdminTabRequest] = useState<string | null>(null);
+  const openAdminTab = useCallback((tab: string) => {
+    setAdminTabRequest(tab);
+    setActiveScreen('admin');
+  }, []);
+  const clearAdminTabRequest = useCallback(() => setAdminTabRequest(null), []);
 
   // -------------------------------------------------------------- actions
 
@@ -706,6 +720,10 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         notifications,
         receiptsCount,
         hasUnreadNotifications,
+        unreadCount,
+        openAdminTab,
+        adminTabRequest,
+        clearAdminTabRequest,
         markNotificationsRead,
         activePrefs,
         togglePref,

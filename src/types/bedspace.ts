@@ -89,6 +89,7 @@ export interface NotificationLog {
   channel: NotificationChannel;
   time: string;
   text: string;
+  read: boolean;
 }
 
 export interface ReceiptRecord {

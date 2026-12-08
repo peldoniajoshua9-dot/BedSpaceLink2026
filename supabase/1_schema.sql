@@ -655,6 +655,23 @@ drop trigger if exists rooms_guard_update on public.rooms;
 create trigger rooms_guard_update before update on public.rooms
   for each row execute function public.guard_room_update();
 
+-- Tell the admins when a landlord lists a new room.
+create or replace function public.notify_new_room() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_name text;
+begin
+  select coalesce(property_name, full_name) into v_name from public.profiles where id = new.landlord_id;
+  insert into public.notifications (recipient_id, channel, body)
+  select id, 'Email', v_name || ' listed a new room: ' || new.name || '.'
+    from public.profiles where role = 'admin';
+  return new;
+end $$;
+
+drop trigger if exists rooms_notify_admin on public.rooms;
+create trigger rooms_notify_admin after insert on public.rooms
+  for each row execute function public.notify_new_room();
+
 -- When a landlord has uploaded both documents, tell the admin.
 create or replace function public.notify_documents_ready() returns trigger
 language plpgsql security definer set search_path = public as $$

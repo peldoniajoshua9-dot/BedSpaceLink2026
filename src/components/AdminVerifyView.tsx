@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useBedspace } from '../context/BedspaceContext';
 import { useAdminData } from '../hooks/useAdminData';
@@ -23,11 +23,18 @@ const TABS: { id: TabId; label: string }[] = [
 
 export function AdminVerifyView() {
   const { user } = useAuth();
-  const { notifications, showToast } = useBedspace();
+  const { notifications, showToast, adminTabRequest, clearAdminTabRequest } = useBedspace();
   const { users, properties, invoices, audit, documents, resetRequests, loading, error, reload, act, setRoomHidden, clearRoomPhoto } =
     useAdminData();
   const { request, dialog } = useAccountActions(act, showToast);
   const [tab, setTab] = useState<TabId>('overview');
+
+  // The notification bell can ask for a specific tab.
+  useEffect(() => {
+    if (!adminTabRequest) return;
+    if (TABS.some((t) => t.id === adminTabRequest)) setTab(adminTabRequest as TabId);
+    clearAdminTabRequest();
+  }, [adminTabRequest, clearAdminTabRequest]);
 
   const pending = users.filter((u) => u.role === 'landlord' && u.status === 'pending').length;
 
