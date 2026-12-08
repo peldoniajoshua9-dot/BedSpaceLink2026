@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { BedDouble, Check, ExternalLink, MapPin, Maximize2, X } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Listing, RoommatePref } from '../types/bedspace';
-import { FramedPhoto } from './FramedPhoto';
+import { BedPhoto } from './BedPhoto';
 import { PhotoGallery } from './PhotoGallery';
 import { PhotoViewer } from './PhotoViewer';
 import { RoomMiniMap } from './map/RoomMiniMap';
@@ -12,20 +12,6 @@ const PREF_LABEL: Record<RoommatePref, string> = {
   nonsmoking: 'Non-smoking',
   early: 'Early riser',
 };
-
-/** A bedspace's own photo, or a placeholder when it has none (or it fails to load). */
-function BedPhoto({ src, code }: { src?: string; code: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) {
-    return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-light-on-surface-variant">
-        <BedDouble className="w-6 h-6" aria-hidden="true" />
-        <span className="font-label text-[11px]">No photo yet</span>
-      </div>
-    );
-  }
-  return <FramedPhoto src={src} alt={`Bedspace ${code}`} onError={() => setFailed(true)} />;
-}
 
 interface Props {
   listing: Listing | null;

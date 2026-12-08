@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BedDouble, Check, Images, List as ListIcon, Map as MapIcon, MapPin, Search, Sun } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Listing, RoommatePref } from '../types/bedspace';
+import { BedPhoto } from './BedPhoto';
 import { FramedPhoto } from './FramedPhoto';
 import { ReservationModal } from './Modals';
 import { RoomDetailModal } from './RoomDetailModal';
@@ -338,34 +339,43 @@ export function BedspaceFinderView() {
                       <span className="block font-label text-[11px] font-semibold text-light-on-surface-variant mb-2">
                         Individual bedspaces ({availCount} available)
                       </span>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="grid grid-cols-3 gap-2">
                         {item.beds.map((bed) => {
-                          if (bed.status !== 'Available') {
-                            return (
-                              <button
-                                key={bed.id}
-                                type="button"
-                                disabled
-                                className="px-2.5 py-2 sm:py-1.5 rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-label text-[11px] font-semibold cursor-not-allowed"
+                          const available = bed.status === 'Available';
+                          const isSelected = available && item.selectedBed === bed.id;
+                          const tile = (
+                            <>
+                              <span className={`block aspect-[4/3] w-full overflow-hidden bg-light-surface-container-low ${available ? '' : 'opacity-50'}`}>
+                                <BedPhoto src={bed.photo} code={bed.label} compact />
+                              </span>
+                              <span
+                                className={`block px-1.5 py-1 font-label text-[11px] font-semibold truncate ${
+                                  isSelected ? 'bg-ice-tint text-deep-cobalt' : 'text-light-on-surface-variant'
+                                }`}
                               >
-                                {bed.label} · {bed.status}
-                              </button>
-                            );
-                          }
-                          const isSelected = item.selectedBed === bed.id;
-                          return (
+                                {bed.label}
+                                {available ? '' : ` · ${bed.status}`}
+                              </span>
+                            </>
+                          );
+                          const frame = `min-w-0 rounded border overflow-hidden text-left ${
+                            isSelected ? 'border-royal-blue ring-1 ring-royal-blue' : 'border-light-outline-variant'
+                          }`;
+                          return available ? (
                             <button
                               key={bed.id}
                               type="button"
                               onClick={() => selectListingBed(item.id, bed.id)}
-                              className={`px-3 py-2 sm:px-2.5 sm:py-1.5 rounded border font-label text-[11px] font-semibold cursor-pointer transition-colors duration-150 ${
-                                isSelected
-                                  ? 'border-royal-blue bg-ice-tint text-deep-cobalt'
-                                  : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-royal-blue'
-                              }`}
+                              aria-pressed={isSelected}
+                              aria-label={`Select bedspace ${bed.label}`}
+                              className={`${frame} bg-light-surface-container-lowest cursor-pointer hover:border-royal-blue transition-colors duration-150`}
                             >
-                              {bed.label}
+                              {tile}
                             </button>
+                          ) : (
+                            <div key={bed.id} className={`${frame} bg-light-surface-container cursor-not-allowed`} aria-label={`Bedspace ${bed.label}, ${bed.status}`}>
+                              {tile}
+                            </div>
                           );
                         })}
                       </div>

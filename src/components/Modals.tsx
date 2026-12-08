@@ -3,6 +3,7 @@ import { CheckCircle2, Printer, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Invoice, Listing, ReceiptRecord } from '../types/bedspace';
+import { BedPhoto } from './BedPhoto';
 
 interface ReservationModalProps {
   booking: { listing: Listing; bedId: string } | null;
@@ -89,8 +90,15 @@ export function ReservationModal({ booking, onClose }: ReservationModalProps) {
 
         {!receipt ? (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div className="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between">
-              <div>
+            <div className="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between gap-3">
+              <div className="w-20 aspect-[4/3] rounded overflow-hidden border border-light-outline-variant bg-light-surface-container shrink-0">
+                <BedPhoto
+                  src={booking.listing.beds.find((b) => b.id === booking.bedId)?.photo}
+                  code={booking.bedId}
+                  compact
+                />
+              </div>
+              <div className="flex-1 min-w-0">
                 <span className="font-label text-[11px] font-semibold text-light-on-surface-variant block">
                   Selected Bedspace
                 </span>
