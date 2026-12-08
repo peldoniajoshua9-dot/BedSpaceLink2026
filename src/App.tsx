@@ -56,8 +56,18 @@ function AppShell({ user }: { user: AuthUser }) {
   );
 }
 
+/** True when the address is /admin (the admin sign-in page). */
+const ON_ADMIN_PATH = typeof window !== 'undefined' && /^\/admin(\/|$)/i.test(window.location.pathname);
+
 function Root() {
-  const { user, ready, recovering } = useAuth();
+  const { user, ready, recovering, logout } = useAuth();
+
+  // Opening /admin while signed in as a tenant or landlord signs that person out,
+  // so the admin sign-in page shows instead of the page they were on.
+  const leavingForAdmin = ON_ADMIN_PATH && !recovering && user !== null && user.role !== 'admin';
+  useEffect(() => {
+    if (ready && leavingForAdmin) logout();
+  }, [ready, leavingForAdmin, logout]);
 
   if (!ready) {
     return (
@@ -69,7 +79,7 @@ function Root() {
 
   return (
     <>
-      {recovering ? <ResetPasswordView /> : user ? <AppShell user={user} /> : <LoginView />}
+      {recovering ? <ResetPasswordView /> : user && !leavingForAdmin ? <AppShell user={user} /> : <LoginView />}
       <Toast />
     </>
   );
