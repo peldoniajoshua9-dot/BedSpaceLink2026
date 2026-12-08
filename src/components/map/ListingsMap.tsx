@@ -92,7 +92,7 @@ export function ListingsMap({
       <div className="relative">
         <div
           ref={containerRef}
-          className="w-full h-[480px] rounded-md border border-light-outline-variant overflow-hidden"
+          className="w-full h-[60dvh] min-h-[320px] max-h-[480px] sm:h-[480px] rounded-md border border-light-outline-variant overflow-hidden"
           aria-label="Map of available rooms"
         />
         {pinned.length === 0 && (

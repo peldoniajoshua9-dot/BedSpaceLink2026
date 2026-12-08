@@ -159,7 +159,7 @@ export function LoginView() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-6 pb-16 bg-light-surface">
+    <main className="min-h-dvh flex flex-col items-center justify-center p-4 sm:p-6 pb-16 bg-light-surface">
       {/* Brand header */}
       <div className="flex items-center gap-2 mb-6">
         <div className="w-10 h-10 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
@@ -175,7 +175,7 @@ export function LoginView() {
         </div>
       </div>
 
-      <section className="w-full max-w-[440px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-8 flex flex-col gap-6">
+      <section className="w-full max-w-[440px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-8 flex flex-col gap-5 sm:gap-6">
         {/* Mode tabs (hidden on the reset page) */}
         {!forgot && (
           <div

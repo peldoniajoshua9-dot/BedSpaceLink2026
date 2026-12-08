@@ -59,7 +59,7 @@ export function DocumentsDialog({
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="documents-dialog-title"
@@ -67,7 +67,7 @@ export function DocumentsDialog({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 shadow-xl my-auto">
+      <div className="w-full max-w-2xl rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-6 flex flex-col gap-4 shadow-xl my-auto">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 id="documents-dialog-title" className="font-headline text-[20px] leading-[26px] font-semibold text-light-on-surface">

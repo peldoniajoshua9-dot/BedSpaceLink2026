@@ -61,7 +61,7 @@ export function PropertiesTab({
       title="Properties"
       subtitle="Every listed room. Hide a listing from tenants or remove a photo that breaks the rules."
       actions={
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
           <Search
             className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-light-on-surface-variant"
             aria-hidden="true"
@@ -72,7 +72,7 @@ export function PropertiesTab({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search room, location, landlord…"
             aria-label="Search properties"
-            className={`${inputClass} pl-8 w-64`}
+            className={`${inputClass} pl-8 w-full sm:w-64`}
           />
         </div>
       }

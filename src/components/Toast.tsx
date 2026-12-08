@@ -10,7 +10,7 @@ export function Toast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-6 right-6 z-50 max-w-sm rounded-md bg-light-inverse-surface text-light-inverse-on-surface px-4 py-3 shadow-lg flex items-center gap-2.5"
+      className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 sm:max-w-sm rounded-md bg-light-inverse-surface text-light-inverse-on-surface px-4 py-3 shadow-lg flex items-center gap-2.5"
     >
       {toast.tone === 'success' ? (
         <CheckCircle2 className="w-5 h-5 text-soft-azure shrink-0" aria-hidden="true" />

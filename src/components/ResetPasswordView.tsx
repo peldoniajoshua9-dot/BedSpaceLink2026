@@ -35,7 +35,7 @@ export function ResetPasswordView() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-6 pb-16 bg-light-surface">
+    <main className="min-h-dvh flex flex-col items-center justify-center p-4 sm:p-6 pb-16 bg-light-surface">
       <div className="flex items-center gap-2 mb-6">
         <div className="w-10 h-10 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
           <BedDouble className="w-6 h-6" aria-hidden="true" />
@@ -43,7 +43,7 @@ export function ResetPasswordView() {
         <span className="font-headline text-[20px] font-semibold text-light-on-surface">BedspaceLink</span>
       </div>
 
-      <section className="w-full max-w-[440px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-8 flex flex-col gap-5">
+      <section className="w-full max-w-[440px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-8 flex flex-col gap-5">
         <div>
           <h1 className="font-headline text-[24px] leading-[30px] font-semibold text-light-on-surface">Choose a new password</h1>
           <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant mt-1">

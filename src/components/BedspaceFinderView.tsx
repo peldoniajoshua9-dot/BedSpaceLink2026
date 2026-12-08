@@ -74,11 +74,11 @@ export function BedspaceFinderView() {
   };
 
   return (
-    <div className="p-6 pb-24 max-w-[1280px] w-full mx-auto flex flex-col gap-6">
+    <div className="p-4 sm:p-6 pb-24 max-w-[1280px] w-full mx-auto flex flex-col gap-4 sm:gap-6">
       {/* Tenant Preference & Search Filter Bar */}
       <section className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-          <label className="flex flex-col gap-1.5 md:col-span-2">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 items-end">
+          <label className="flex flex-col gap-1.5 col-span-2">
             <span className="font-label text-[12px] font-semibold text-light-on-surface">
               Search location or residence
             </span>
@@ -144,7 +144,7 @@ export function BedspaceFinderView() {
                   type="button"
                   onClick={() => togglePref(pref.id)}
                   aria-pressed={active}
-                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full border font-label text-[11px] font-semibold cursor-pointer transition-colors duration-150 whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 sm:py-1 rounded-full border font-label text-[11px] font-semibold cursor-pointer transition-colors duration-150 whitespace-nowrap ${
                     active
                       ? 'bg-ice-tint text-deep-cobalt border-soft-azure'
                       : 'bg-light-surface-container text-light-on-surface-variant border-light-outline-variant hover:border-royal-blue'
@@ -160,7 +160,7 @@ export function BedspaceFinderView() {
               );
             })}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
             <span className="font-label text-[12px] font-semibold text-light-on-surface-variant tabular-nums">
               Showing {filteredListings.length} verified listing
               {filteredListings.length === 1 ? '' : 's'}
@@ -175,7 +175,7 @@ export function BedspaceFinderView() {
                   type="button"
                   onClick={() => setViewMode(id)}
                   aria-pressed={viewMode === id}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 font-label text-[12px] font-semibold cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 sm:py-1 font-label text-[12px] font-semibold cursor-pointer ${
                     viewMode === id
                       ? 'bg-ice-tint text-deep-cobalt'
                       : 'bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container'
@@ -229,7 +229,7 @@ export function BedspaceFinderView() {
           }}
         />
       ) : (
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
           {filteredListings.map((item) => {
             const matchPct = computeMatch(item);
             const availCount = item.beds.filter((b) => b.status === 'Available').length;
@@ -255,7 +255,7 @@ export function BedspaceFinderView() {
 
                   <div className="p-4 flex flex-col gap-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <h2 className="font-headline text-[16px] leading-[22px] font-semibold text-light-on-surface">
                           {item.title}
                         </h2>
@@ -284,7 +284,7 @@ export function BedspaceFinderView() {
                                 key={bed.id}
                                 type="button"
                                 disabled
-                                className="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-label text-[11px] font-semibold cursor-not-allowed"
+                                className="px-2.5 py-2 sm:py-1.5 rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-label text-[11px] font-semibold cursor-not-allowed"
                               >
                                 {bed.label} · {bed.status}
                               </button>
@@ -296,7 +296,7 @@ export function BedspaceFinderView() {
                               key={bed.id}
                               type="button"
                               onClick={() => selectListingBed(item.id, bed.id)}
-                              className={`px-2.5 py-1.5 rounded border font-label text-[11px] font-semibold cursor-pointer transition-colors duration-150 ${
+                              className={`px-3 py-2 sm:px-2.5 sm:py-1.5 rounded border font-label text-[11px] font-semibold cursor-pointer transition-colors duration-150 ${
                                 isSelected
                                   ? 'border-royal-blue bg-ice-tint text-deep-cobalt'
                                   : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-royal-blue'
@@ -311,7 +311,7 @@ export function BedspaceFinderView() {
                   </div>
                 </div>
 
-                <footer className="p-4 pt-3 border-t border-light-outline-variant flex items-center justify-between gap-2 bg-light-surface-container-low">
+                <footer className="p-4 pt-3 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-x-3 gap-y-2 bg-light-surface-container-low">
                   <span className="font-mono text-[12px] font-medium tabular-nums text-light-on-surface-variant">
                     Deposit: ₱{item.deposit.toLocaleString()}
                   </span>
@@ -323,7 +323,7 @@ export function BedspaceFinderView() {
                         setActiveBooking({ listing: item, bedId: selectedObj.id });
                       }
                     }}
-                    className={`px-4 py-2 rounded font-label text-[14px] font-semibold transition-colors duration-150 whitespace-nowrap ${
+                    className={`px-4 py-2.5 sm:py-2 rounded font-label text-[14px] font-semibold transition-colors duration-150 whitespace-nowrap ${
                       selectedObj
                         ? 'bg-light-primary text-light-on-primary hover:bg-deep-cobalt cursor-pointer'
                         : 'bg-light-surface-container-highest text-light-on-surface-variant cursor-not-allowed'

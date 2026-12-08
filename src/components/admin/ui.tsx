@@ -252,7 +252,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-4"
+      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
@@ -260,7 +260,7 @@ export function ConfirmDialog({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 shadow-xl">
+      <div className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-6 flex flex-col gap-4 shadow-xl my-auto">
         <div className="flex items-start justify-between gap-2">
           <h2
             id="confirm-dialog-title"
@@ -292,7 +292,7 @@ export function ConfirmDialog({
             />
           </label>
         )}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 [&>button]:w-full sm:[&>button]:w-auto">
           <button
             type="button"
             onClick={onClose}

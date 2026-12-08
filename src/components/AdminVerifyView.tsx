@@ -39,7 +39,7 @@ export function AdminVerifyView() {
   const pending = users.filter((u) => u.role === 'landlord' && u.status === 'pending').length;
 
   return (
-    <div className="p-6 pb-24 max-w-[1280px] w-full mx-auto flex flex-col gap-6">
+    <div className="p-4 sm:p-6 pb-24 max-w-[1280px] w-full mx-auto flex flex-col gap-4 sm:gap-6">
       <div
         role="tablist"
         aria-label="Admin sections"
@@ -56,7 +56,7 @@ export function AdminVerifyView() {
               aria-selected={active}
               aria-controls="admin-tabpanel"
               onClick={() => setTab(t.id)}
-              className={`relative px-4 py-2.5 font-label text-[14px] font-semibold whitespace-nowrap cursor-pointer border-b-2 -mb-px transition-colors duration-150 ${
+              className={`relative px-4 py-3 sm:py-2.5 font-label text-[14px] font-semibold whitespace-nowrap cursor-pointer border-b-2 -mb-px transition-colors duration-150 ${
                 active
                   ? 'border-light-primary text-light-primary'
                   : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'

@@ -38,10 +38,10 @@ function AppShell({ user }: { user: AuthUser }) {
   const canView = allowedScreens.includes(activeScreen);
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[240px_1fr] bg-light-surface text-light-on-surface">
+    <div className="min-h-dvh grid grid-cols-1 lg:grid-cols-[240px_1fr] bg-light-surface text-light-on-surface">
       <Sidebar />
 
-      <div className="flex flex-col min-h-screen min-w-0">
+      <div className="flex flex-col min-h-dvh min-w-0">
         <Header />
 
         <main className="flex-1">
@@ -61,7 +61,7 @@ function Root() {
 
   if (!ready) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-light-surface text-light-on-surface-variant font-body text-[14px]">
+      <div className="min-h-dvh flex items-center justify-center bg-light-surface text-light-on-surface-variant font-body text-[14px]">
         Loading…
       </div>
     );
@@ -77,7 +77,7 @@ function Root() {
 
 function SetupNotice() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-light-surface text-light-on-surface p-6">
+    <div className="min-h-dvh flex items-center justify-center bg-light-surface text-light-on-surface p-6">
       <div className="max-w-md rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-6 flex flex-col gap-3">
         <h1 className="font-headline text-[20px] font-semibold">Supabase is not configured</h1>
         <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant">

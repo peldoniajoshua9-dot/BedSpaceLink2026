@@ -62,34 +62,38 @@ export function Header() {
   };
 
   useEffect(() => {
-    function handleOutside(event: MouseEvent) {
+    function handleOutside(event: MouseEvent | TouchEvent) {
       if (notifContainerRef.current && !notifContainerRef.current.contains(event.target as Node)) {
         setNotifOpen(false);
         if (hasUnreadNotifications) markNotificationsRead();
       }
     }
     if (notifOpen) document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside as EventListener);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside as EventListener);
+    };
   }, [notifOpen, hasUnreadNotifications, markNotificationsRead]);
 
   const copy = HEADER_COPY[activeScreen];
   const visible = notifications.slice(0, isAdmin ? 8 : 5);
 
   return (
-    <header className="bg-light-surface-container-lowest border-b border-light-outline-variant px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
-      <div className="min-w-0">
-        <h1 className="font-headline text-[24px] leading-[30px] tracking-[-0.15px] font-semibold text-light-on-surface">
+    <header className="relative bg-light-surface-container-lowest border-b border-light-outline-variant px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-4 sm:sticky sm:top-0 z-20">
+      <div className="min-w-0 flex-1">
+        <h1 className="font-headline text-[18px] leading-[24px] sm:text-[24px] sm:leading-[30px] tracking-[-0.15px] font-semibold text-light-on-surface">
           {copy.title}
         </h1>
-        <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant">{copy.subtitle}</p>
+        <p className="hidden sm:block font-body text-[14px] leading-[20px] text-light-on-surface-variant">{copy.subtitle}</p>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
-        <div className="relative" ref={notifContainerRef}>
+      <div className="contents sm:flex sm:items-center sm:gap-2 sm:shrink-0">
+        <div className="sm:relative" ref={notifContainerRef}>
           <button
             type="button"
             onClick={() => (notifOpen ? closeNotifs() : setNotifOpen(true))}
-            className="relative inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-ice-tint hover:text-light-primary transition-colors duration-150 cursor-pointer"
+            className="relative inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-ice-tint hover:text-light-primary transition-colors duration-150 cursor-pointer"
             aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
             aria-expanded={notifOpen}
           >
@@ -102,7 +106,7 @@ export function Header() {
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-2 w-[22rem] max-w-[90vw] rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-lg z-30 overflow-hidden">
+            <div className="absolute inset-x-3 top-full mt-1 sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[22rem] rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-lg z-30 overflow-hidden">
               <div className="px-4 py-3 border-b border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-2">
                 <span className="font-headline text-[14px] font-semibold text-light-on-surface">
                   Notifications{unreadCount > 0 ? ` (${unreadCount} new)` : ''}
@@ -126,7 +130,7 @@ export function Header() {
                   You have no notifications yet.
                 </p>
               ) : (
-                <ul className="divide-y divide-light-outline-variant max-h-96 overflow-y-auto">
+                <ul className="divide-y divide-light-outline-variant max-h-[60dvh] sm:max-h-96 overflow-y-auto">
                   {visible.map((item) => {
                     const content = (
                       <>
@@ -180,7 +184,7 @@ export function Header() {
           <button
             type="button"
             onClick={generateMonthlyInvoice}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-deep-cobalt transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+            className="order-last w-full sm:w-auto sm:order-none justify-center inline-flex items-center gap-2 px-4 py-2.5 sm:py-2 rounded bg-light-primary text-light-on-primary hover:bg-deep-cobalt transition-colors duration-150 cursor-pointer sm:whitespace-nowrap shrink-0"
           >
             <Receipt className="w-[18px] h-[18px]" aria-hidden="true" />
             <span className="font-label text-[14px] font-semibold">Generate monthly invoices</span>
@@ -191,7 +195,7 @@ export function Header() {
           <button
             type="button"
             onClick={sendTestAlert}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:bg-ice-tint transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+            className="order-last w-full sm:w-auto sm:order-none justify-center inline-flex items-center gap-2 px-4 py-2.5 sm:py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:bg-ice-tint transition-colors duration-150 cursor-pointer sm:whitespace-nowrap shrink-0"
           >
             <MessageSquare className="w-[18px] h-[18px]" aria-hidden="true" />
             <span className="font-label text-[14px] font-semibold">Send test alert</span>

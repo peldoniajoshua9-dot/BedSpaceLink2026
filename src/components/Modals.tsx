@@ -56,7 +56,7 @@ export function ReservationModal({ booking, onClose }: ReservationModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-4"
+      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="reserve-modal-title"
@@ -64,7 +64,7 @@ export function ReservationModal({ booking, onClose }: ReservationModalProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 shadow-xl">
+      <div className="w-full max-w-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-6 flex flex-col gap-4 shadow-xl my-auto">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2
@@ -154,7 +154,7 @@ export function ReservationModal({ booking, onClose }: ReservationModalProps) {
               />
             </label>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-light-outline-variant">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 [&>button]:w-full sm:[&>button]:w-auto pt-2 border-t border-light-outline-variant">
               <button
                 type="button"
                 onClick={onClose}
@@ -270,7 +270,7 @@ export function RegisterModal({ open, onClose }: RegisterModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-4"
+      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="register-modal-title"
@@ -278,7 +278,7 @@ export function RegisterModal({ open, onClose }: RegisterModalProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 shadow-xl">
+      <div className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-6 flex flex-col gap-4 shadow-xl my-auto">
         <div className="flex items-center justify-between">
           <h2
             id="register-modal-title"
@@ -441,7 +441,7 @@ export function RecordPaymentModal({ invoice, onClose }: RecordPaymentModalProps
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-4"
+      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="payment-modal-title"
@@ -449,7 +449,7 @@ export function RecordPaymentModal({ invoice, onClose }: RecordPaymentModalProps
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 shadow-xl">
+      <div className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-6 flex flex-col gap-4 shadow-xl my-auto">
         <div className="flex items-center justify-between">
           <h2
             id="payment-modal-title"
@@ -518,7 +518,7 @@ export function ReceiptViewerModal({ invoice, onClose }: ReceiptViewerModalProps
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-4"
+      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="receipt-viewer-title"
@@ -526,7 +526,7 @@ export function ReceiptViewerModal({ invoice, onClose }: ReceiptViewerModalProps
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 shadow-xl">
+      <div className="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-6 flex flex-col gap-4 shadow-xl my-auto">
         <div className="flex items-center justify-between">
           <h2
             id="receipt-viewer-title"
@@ -595,7 +595,7 @@ export function ReceiptViewerModal({ invoice, onClose }: ReceiptViewerModalProps
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center justify-end gap-2 [&>button]:flex-1 sm:[&>button]:flex-none [&>button]:justify-center">
           <button
             type="button"
             onClick={() => window.print()}

@@ -81,7 +81,7 @@ export function LandlordVerificationView() {
   };
 
   return (
-    <div className="p-6 pb-24 max-w-[760px] w-full mx-auto flex flex-col gap-6">
+    <div className="p-4 sm:p-6 pb-24 max-w-[760px] w-full mx-auto flex flex-col gap-4 sm:gap-6">
       <section className="rounded-md border border-light-outline-variant bg-light-warning-container text-light-on-warning-container p-4">
         <h2 className="font-headline text-[18px] leading-[24px] font-semibold">Your account is waiting for verification</h2>
         <p className="font-body text-[14px] leading-[20px] mt-1">

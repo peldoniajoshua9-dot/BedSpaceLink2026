@@ -121,7 +121,7 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="room-editor-title"
@@ -129,7 +129,7 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
         if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4 shadow-xl my-auto">
+      <div className="w-full max-w-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-5 sm:p-6 flex flex-col gap-4 shadow-xl my-auto">
         <div className="flex items-center justify-between">
           <h2 id="room-editor-title" className="font-headline text-[20px] leading-[26px] font-semibold text-light-on-surface">
             {editing ? 'Edit room' : 'Add a room'}
@@ -193,8 +193,8 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-3 gap-3">
+            <div className="min-[480px]:col-span-2">
               <Field label="Room name">
                 <input value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} placeholder="Katipunan Female Dorm - Room 2" maxLength={80} />
               </Field>
@@ -259,7 +259,7 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
             </p>
           )}
 
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 [&>button]:w-full sm:[&>button]:w-auto">
             <button
               type="button"
               onClick={onClose}

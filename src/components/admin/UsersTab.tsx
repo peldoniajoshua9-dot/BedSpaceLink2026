@@ -41,8 +41,8 @@ export function UsersTab({
       title="All users"
       subtitle={`${rows.length} of ${users.length} account${users.length === 1 ? '' : 's'}`}
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="relative w-full sm:w-auto">
             <Search
               className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-light-on-surface-variant"
               aria-hidden="true"
@@ -53,7 +53,7 @@ export function UsersTab({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search name, email, phone…"
               aria-label="Search users"
-              className={`${inputClass} pl-8 w-56`}
+              className={`${inputClass} pl-8 w-full sm:w-56`}
             />
           </div>
           <select
