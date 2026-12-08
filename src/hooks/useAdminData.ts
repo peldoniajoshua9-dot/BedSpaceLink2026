@@ -19,6 +19,7 @@ export interface AdminUser {
 export interface AdminProperty {
   id: string;
   image: string;
+  photoCount: number;
   hidden: boolean;
   name: string;
   shortLabel: string;
@@ -81,6 +82,7 @@ interface ProfileRow {
 interface RoomRow {
   id: string;
   image: string;
+  photos: string[] | null;
   is_hidden: boolean;
   name: string;
   short_label: string;
@@ -149,7 +151,7 @@ export function useAdminData() {
           .order('created_at', { ascending: false }),
         supabase
           .from('rooms')
-          .select('id, image, is_hidden, name, short_label, location, rate, landlord_id, beds(status)')
+          .select('id, image, photos, is_hidden, name, short_label, location, rate, landlord_id, beds(status)')
           .order('created_at', { ascending: false }),
         supabase
           .from('invoices')
@@ -194,7 +196,8 @@ export function useAdminData() {
           const landlord = byId.get(r.landlord_id);
           return {
             id: r.id,
-            image: r.image,
+            image: r.photos?.[0] ?? r.image,
+            photoCount: r.photos && r.photos.length > 0 ? r.photos.length : r.image ? 1 : 0,
             hidden: r.is_hidden,
             name: r.name,
             shortLabel: r.short_label,
@@ -349,7 +352,7 @@ export function useAdminData() {
         p_reason: reason,
       });
       if (rpcError) return { ok: false, error: rpcError.message };
-      if (typeof data === 'string' && data) void removeRoomPhoto(data);
+      (Array.isArray(data) ? data : []).forEach((url) => void removeRoomPhoto(String(url)));
       await load();
       return { ok: true };
     },

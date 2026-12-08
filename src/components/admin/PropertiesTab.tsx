@@ -59,7 +59,7 @@ export function PropertiesTab({
   return (
     <Panel
       title="Properties"
-      subtitle="Every listed room. Hide a listing from tenants or remove a photo that breaks the rules."
+      subtitle="Every listed room. Hide a listing from tenants or remove photos that break the rules."
       actions={
         <div className="relative w-full sm:w-auto">
           <Search
@@ -147,9 +147,9 @@ export function PropertiesTab({
                       Hide
                     </ActionButton>
                   )}
-                  {p.image && (
+                  {p.photoCount > 0 && (
                     <ActionButton variant="outline" onClick={() => setPending({ property: p, kind: 'photo' })}>
-                      Remove photo
+                      {p.photoCount > 1 ? `Remove ${p.photoCount} photos` : 'Remove photo'}
                     </ActionButton>
                   )}
                 </div>
@@ -161,15 +161,15 @@ export function PropertiesTab({
 
       <ConfirmDialog
         open={pending !== null}
-        title={pending?.kind === 'photo' ? 'Remove room photo' : 'Hide listing from tenants'}
+        title={pending?.kind === 'photo' ? 'Remove room photos' : 'Hide listing from tenants'}
         message={
           pending?.kind === 'photo'
-            ? `The photo of ${pending.property.name} will be deleted and the landlord is asked to upload a new one.`
+            ? `All photos of ${pending.property.name} will be deleted and the landlord is asked to upload new ones.`
             : pending
               ? `${pending.property.name} will disappear from the tenant Bedspace Finder. Existing reservations are not affected. The landlord is notified by email.`
               : ''
         }
-        confirmLabel={pending?.kind === 'photo' ? 'Remove photo' : 'Hide listing'}
+        confirmLabel={pending?.kind === 'photo' ? 'Remove photos' : 'Hide listing'}
         danger
         askReason
         onClose={() => setPending(null)}
@@ -177,7 +177,7 @@ export function PropertiesTab({
           if (!pending) return;
           const { property, kind } = pending;
           if (kind === 'photo') {
-            await run(onClearPhoto(property.id, reason), `Photo of ${property.name} removed.`);
+            await run(onClearPhoto(property.id, reason), `Photos of ${property.name} removed.`);
           } else {
             await run(onSetHidden(property.id, true, reason), `${property.name} hidden from tenants.`);
           }

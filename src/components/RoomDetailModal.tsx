@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { BedDouble, Check, ExternalLink, MapPin, X } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Listing, RoommatePref } from '../types/bedspace';
-import { RoomThumbnail } from './BedspaceFinderView';
+import { PhotoGallery } from './PhotoGallery';
 import { RoomMiniMap } from './map/RoomMiniMap';
 
 const PREF_LABEL: Record<RoommatePref, string> = {
@@ -59,8 +59,7 @@ export function RoomDetailModal({ listing, matchPct, activePrefs, onClose, onRes
     >
       <div className="w-full max-w-2xl my-auto rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-xl overflow-hidden">
         {/* Photo */}
-        <div className="relative h-52 sm:h-72 bg-light-surface-container">
-          <RoomThumbnail listing={listing} />
+        <PhotoGallery listing={listing}>
           <button
             type="button"
             onClick={onClose}
@@ -75,7 +74,7 @@ export function RoomDetailModal({ listing, matchPct, activePrefs, onClose, onRes
           <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/95 text-light-on-surface font-label text-[11px] font-semibold border border-light-outline-variant">
             {listing.policy}
           </span>
-        </div>
+        </PhotoGallery>
 
         <div className="p-5 sm:p-6 flex flex-col gap-5">
           <div>

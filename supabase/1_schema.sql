@@ -58,6 +58,13 @@ create table if not exists public.rooms (
 -- Admin can hide a listing from tenants without suspending the landlord.
 alter table public.rooms add column if not exists is_hidden boolean not null default false;
 
+-- Several photos per room. `photos` is the ordered gallery (first = cover); `image` always
+-- mirrors the cover so older screens (reservations, admin) keep working. Max 12 here; the app allows 8.
+alter table public.rooms add column if not exists photos text[] not null default '{}'
+  check (cardinality(photos) <= 12);
+-- Existing rooms: turn their single photo into a one-photo gallery.
+update public.rooms set photos = array[image] where cardinality(photos) = 0 and image <> '';
+
 -- Map pin for the room (optional).
 alter table public.rooms add column if not exists latitude  double precision check (latitude  between -90  and 90);
 alter table public.rooms add column if not exists longitude double precision check (longitude between -180 and 180);
@@ -561,44 +568,53 @@ begin
     || case when v_reason <> '' then ' Reason: ' || v_reason else '' end);
 end $$;
 
--- Admin removes a room's photo. Returns the old photo address so the file can be deleted.
-create or replace function public.clear_room_photo(p_room uuid, p_reason text default '')
-returns text language plpgsql security definer set search_path = public as $$
+-- Admin removes ALL of a room's photos. Returns the old photo addresses so the files can be deleted.
+drop function if exists public.clear_room_photo(uuid, text);
+create function public.clear_room_photo(p_room uuid, p_reason text default '')
+returns text[] language plpgsql security definer set search_path = public as $$
 declare
   v_room   public.rooms;
+  v_urls   text[];
   v_actor  text;
   v_reason text := coalesce(trim(p_reason), '');
 begin
   if not public.is_admin() then raise exception 'Not allowed.'; end if;
   select * into v_room from public.rooms where id = p_room for update;
   if not found then raise exception 'Room not found.'; end if;
-  if v_room.image = '' then return ''; end if;
+
+  v_urls := v_room.photos;
+  if v_room.image <> '' and not (v_room.image = any(v_urls)) then v_urls := v_urls || v_room.image; end if;
+  if cardinality(v_urls) = 0 then return '{}'::text[]; end if;
 
   select full_name into v_actor from public.profiles where id = auth.uid();
-  update public.rooms set image = '' where id = p_room;
+  update public.rooms set image = '', photos = '{}' where id = p_room;
   insert into public.audit_log (actor_id, actor_name, action, target_id, target_name, detail)
   values (auth.uid(), v_actor, 'Removed room photo', v_room.landlord_id, v_room.name, v_reason);
   insert into public.notifications (recipient_id, channel, body)
   values (v_room.landlord_id, 'Email',
-    'The photo of ' || v_room.name || ' was removed by an admin. Please upload a new one.'
+    'The photos of ' || v_room.name || ' were removed by an admin. Please upload new ones.'
     || case when v_reason <> '' then ' Reason: ' || v_reason else '' end);
-  return v_room.image;
+  return v_urls;
 end $$;
 
 -- Landlord deletes one of their rooms. Refused while any bed is reserved or occupied.
--- Returns the photo address so the file can be removed too.
-create or replace function public.delete_room(p_room uuid)
-returns text language plpgsql security definer set search_path = public as $$
+-- Returns the photo addresses so the files can be removed too.
+drop function if exists public.delete_room(uuid);
+create function public.delete_room(p_room uuid)
+returns text[] language plpgsql security definer set search_path = public as $$
 declare
   v_room public.rooms;
+  v_urls text[];
 begin
   select * into v_room from public.rooms where id = p_room and landlord_id = auth.uid() for update;
   if not found then raise exception 'Room not found.'; end if;
   if exists (select 1 from public.beds where room_id = p_room and status <> 'Available') then
     raise exception 'This room still has reserved or occupied bedspaces. Set them to Available first.';
   end if;
+  v_urls := v_room.photos;
+  if v_room.image <> '' and not (v_room.image = any(v_urls)) then v_urls := v_urls || v_room.image; end if;
   delete from public.rooms where id = p_room;
-  return v_room.image;
+  return v_urls;
 end $$;
 
 -- Landlord changes how many bedspaces a room has (1-12). New beds are added after the

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Listing } from '../types/bedspace';
-import { RoomThumbnail } from './BedspaceFinderView';
+import { PhotoCountBadge, RoomThumbnail } from './BedspaceFinderView';
 import { RoomEditorModal } from './RoomEditorModal';
 import { ConfirmDialog } from './admin/ui';
 
@@ -19,7 +19,7 @@ export function MyRoomsPanel() {
         <div>
           <h2 className="font-headline text-[18px] leading-[24px] font-semibold text-light-on-surface">My rooms</h2>
           <p className="font-body text-[13px] leading-[18px] text-light-on-surface-variant">
-            What tenants see in the Bedspace Finder, including each room&apos;s photo and map pin.
+            What tenants see in the Bedspace Finder, including each room&apos;s photos and map pin.
           </p>
         </div>
         <button
@@ -35,7 +35,7 @@ export function MyRoomsPanel() {
       {myListings.length === 0 ? (
         <div className="p-8 text-center flex flex-col items-center gap-3">
           <p className="font-body text-[14px] text-light-on-surface-variant">
-            You haven&apos;t listed a room yet. Add one with a photo so tenants can find and reserve a bed.
+            You haven&apos;t listed a room yet. Add one with photos so tenants can find and reserve a bed.
           </p>
           <button
             type="button"
@@ -53,6 +53,7 @@ export function MyRoomsPanel() {
               <li key={room.id} className="rounded-md border border-light-outline-variant overflow-hidden flex flex-col">
                 <div className="h-36 bg-light-surface-container-low relative">
                   <RoomThumbnail listing={room} />
+                  <PhotoCountBadge count={room.photos.length} />
                   {room.hidden && (
                     <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-light-warning-container text-light-on-warning-container font-label text-[11px] font-semibold">
                       Hidden from tenants by admin

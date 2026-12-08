@@ -1,9 +1,13 @@
 import { supabase } from './supabase';
+import type { RoomPhotoItem } from '../types/bedspace';
 
 const BUCKET = 'room-photos';
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_INPUT_BYTES = 15 * 1024 * 1024; // photos are shrunk before upload
 const MAX_EDGE = 1600;
+
+/** Most photos a landlord can put on one room. */
+export const MAX_PHOTOS = 8;
 
 /** Returns an error message, or null if the file is acceptable. */
 export function photoProblem(file: File): string | null {
@@ -56,4 +60,40 @@ export async function removeRoomPhoto(publicUrl: string): Promise<void> {
   if (i === -1) return;
   const path = decodeURIComponent(publicUrl.slice(i + marker.length).split('?')[0]);
   await supabase.storage.from(BUCKET).remove([path]);
+}
+
+/**
+ * Uploads every new photo in `items` (a few at a time) and returns the final ordered list of
+ * addresses. If any upload fails, the ones that already went up are deleted and the error is thrown.
+ * `uploaded` lists the new files, so the caller can delete them if a later step fails.
+ */
+export async function uploadPhotoItems(
+  userId: string,
+  items: RoomPhotoItem[]
+): Promise<{ urls: string[]; uploaded: string[] }> {
+  const urls = items.map((item) => item.url ?? '');
+  const uploaded: string[] = [];
+  const pending = items.flatMap((item, index) => (item.file ? [{ file: item.file, index }] : []));
+  const state: { failure: unknown; next: number } = { failure: null, next: 0 };
+
+  async function worker() {
+    while (state.failure === null) {
+      const job = pending[state.next++];
+      if (!job) return;
+      try {
+        const url = await uploadRoomPhoto(userId, job.file);
+        urls[job.index] = url;
+        uploaded.push(url);
+      } catch (e) {
+        state.failure = e ?? new Error('Could not upload a photo.');
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(3, pending.length) }, worker));
+
+  if (state.failure !== null) {
+    await Promise.all(uploaded.map((u) => removeRoomPhoto(u)));
+    throw state.failure;
+  }
+  return { urls, uploaded };
 }

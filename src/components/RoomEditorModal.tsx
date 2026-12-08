@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImagePlus, X } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
-import { photoProblem } from '../lib/roomPhotos';
-import type { Listing, RoomPolicy, RoommatePref } from '../types/bedspace';
+import { MAX_PHOTOS, photoProblem } from '../lib/roomPhotos';
+import type { Listing, RoomPhotoItem, RoomPolicy, RoommatePref } from '../types/bedspace';
 import { LocationPicker } from './map/LocationPicker';
 import type { LatLng } from './map/LocationPicker';
 
@@ -45,8 +45,11 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
   const [amenities, setAmenities] = useState(room?.amenities ?? '');
   const [tags, setTags] = useState<RoommatePref[]>(room?.tags ?? []);
   const [pin, setPin] = useState<LatLng | null>(initialPin);
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<RoomPhotoItem[]>(() =>
+    (room?.photos ?? []).map((url) => ({ key: url, url }))
+  );
+  // Preview addresses for photos picked this session (not uploaded yet).
+  const previews = useRef(new Map<string, string>());
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -59,26 +62,50 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
   }, [onClose, saving]);
 
   useEffect(() => {
-    if (!photo) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(photo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
+    const map = previews.current;
+    return () => map.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
 
-  const shownPhoto = preview ?? (room?.image ? room.image : null);
+  const srcOf = (item: RoomPhotoItem) => item.url ?? previews.current.get(item.key) ?? '';
 
-  const pickPhoto = (file: File | undefined) => {
-    if (!file) return;
-    const problem = photoProblem(file);
-    if (problem) {
-      showToast(problem);
-      return;
+  const addPhotos = (list: FileList | null) => {
+    const files = Array.from(list ?? []);
+    if (files.length === 0) return;
+    const slots = MAX_PHOTOS - photos.length;
+    if (files.length > slots) showToast(`A room can have up to ${MAX_PHOTOS} photos.`);
+    const added: RoomPhotoItem[] = [];
+    for (const file of files.slice(0, Math.max(slots, 0))) {
+      const problem = photoProblem(file);
+      if (problem) {
+        showToast(`${file.name}: ${problem}`);
+        continue;
+      }
+      const key = crypto.randomUUID();
+      previews.current.set(key, URL.createObjectURL(file));
+      added.push({ key, file });
     }
-    setPhoto(file);
+    if (added.length > 0) setPhotos((prev) => [...prev, ...added]);
   };
+
+  const removePhoto = (index: number) => {
+    const item = photos[index];
+    if (!item) return;
+    const preview = previews.current.get(item.key);
+    if (preview) {
+      URL.revokeObjectURL(preview);
+      previews.current.delete(item.key);
+    }
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const movePhoto = (index: number, delta: -1 | 1) =>
+    setPhotos((prev) => {
+      const to = index + delta;
+      if (to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[to]] = [next[to], next[index]];
+      return next;
+    });
 
   const toggleTag = (id: RoommatePref) =>
     setTags((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]));
@@ -114,7 +141,7 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
       latitude: pin?.lat ?? null,
       longitude: pin?.lng ?? null,
     };
-    const ok = room ? await updateRoom(room.id, input, photo) : await createRoom(input, photo);
+    const ok = room ? await updateRoom(room.id, input, photos) : await createRoom(input, photos);
     setSaving(false);
     if (ok) onClose();
   };
@@ -146,50 +173,101 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <span className="font-label text-[12px] font-semibold text-light-on-surface-variant">Room photo</span>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-label text-[12px] font-semibold text-light-on-surface-variant">Room photos</span>
+              <span className="font-label text-[12px] text-light-on-surface-variant tabular-nums">
+                {photos.length} / {MAX_PHOTOS}
+              </span>
+            </div>
             <input
               ref={fileRef}
               type="file"
+              multiple
               accept="image/jpeg,image/png,image/webp"
               className="hidden"
               onChange={(e) => {
-                pickPhoto(e.target.files?.[0]);
+                addPhotos(e.target.files);
                 e.target.value = '';
               }}
             />
-            {shownPhoto ? (
-              <div className="relative rounded-md overflow-hidden border border-light-outline-variant h-44">
-                <img src={shownPhoto} alt="Room preview" className="w-full h-full object-cover" />
-                <div className="absolute bottom-2 right-2 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    className="px-3 py-1 rounded bg-light-surface-container-lowest/95 border border-light-outline-variant font-label text-[12px] font-semibold cursor-pointer"
-                  >
-                    Change
-                  </button>
-                  {photo && (
-                    <button
-                      type="button"
-                      onClick={() => setPhoto(null)}
-                      className="px-3 py-1 rounded bg-light-surface-container-lowest/95 border border-light-outline-variant font-label text-[12px] font-semibold text-light-error cursor-pointer"
-                    >
-                      {editing && room?.image ? 'Undo' : 'Remove'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : (
+            {photos.length === 0 ? (
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 className="h-32 rounded-md border-2 border-dashed border-light-outline-variant bg-light-surface-container-low flex flex-col items-center justify-center gap-1 text-light-on-surface-variant hover:bg-ice-tint cursor-pointer"
               >
                 <ImagePlus className="w-7 h-7" aria-hidden="true" />
-                <span className="font-label text-[13px] font-semibold">Upload a photo</span>
-                <span className="font-body text-[12px]">JPG, PNG or WebP. Tenants see this on the listing.</span>
+                <span className="font-label text-[13px] font-semibold">Upload photos</span>
+                <span className="font-body text-[12px] px-3 text-center">
+                  Pick several at once. JPG, PNG or WebP, up to {MAX_PHOTOS}.
+                </span>
               </button>
+            ) : (
+              <>
+                <ul className="grid grid-cols-3 gap-2">
+                  {photos.map((item, i) => (
+                    <li
+                      key={item.key}
+                      className="relative aspect-[4/3] rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container"
+                    >
+                      <img src={srcOf(item)} alt={`Room photo ${i + 1}`} className="w-full h-full object-cover" />
+                      {i === 0 && (
+                        <span className="absolute top-1 left-1 px-2 py-0.5 rounded-full bg-royal-blue text-white font-label text-[10px] font-semibold">
+                          Cover
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(i)}
+                        disabled={saving}
+                        aria-label={`Remove photo ${i + 1}`}
+                        className="absolute top-1 right-1 w-7 h-7 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant flex items-center justify-center text-light-error cursor-pointer disabled:opacity-50"
+                      >
+                        <X className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                      {photos.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => movePhoto(i, -1)}
+                            disabled={saving || i === 0}
+                            aria-label={`Move photo ${i + 1} earlier`}
+                            className="absolute bottom-1 left-1 w-7 h-7 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant flex items-center justify-center text-light-on-surface cursor-pointer disabled:opacity-30 disabled:cursor-default"
+                          >
+                            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => movePhoto(i, 1)}
+                            disabled={saving || i === photos.length - 1}
+                            aria-label={`Move photo ${i + 1} later`}
+                            className="absolute bottom-1 right-1 w-7 h-7 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant flex items-center justify-center text-light-on-surface cursor-pointer disabled:opacity-30 disabled:cursor-default"
+                          >
+                            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                  {photos.length < MAX_PHOTOS && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => fileRef.current?.click()}
+                        disabled={saving}
+                        className="w-full aspect-[4/3] rounded-md border-2 border-dashed border-light-outline-variant bg-light-surface-container-low flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant hover:bg-ice-tint cursor-pointer disabled:opacity-50"
+                      >
+                        <ImagePlus className="w-5 h-5" aria-hidden="true" />
+                        <span className="font-label text-[12px] font-semibold">Add</span>
+                      </button>
+                    </li>
+                  )}
+                </ul>
+                <p className="font-body text-[12px] text-light-on-surface-variant">
+                  The first photo is the cover tenants see on the listing. Use the arrows to reorder.
+                </p>
+              </>
             )}
           </div>
 

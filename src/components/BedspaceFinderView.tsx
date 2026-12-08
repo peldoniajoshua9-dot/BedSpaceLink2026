@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BedDouble, Check, List as ListIcon, Map as MapIcon, MapPin, Search, Sun } from 'lucide-react';
+import { BedDouble, Check, Images, List as ListIcon, Map as MapIcon, MapPin, Search, Sun } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Listing, RoommatePref } from '../types/bedspace';
 import { ReservationModal } from './Modals';
@@ -37,6 +37,17 @@ export function RoomThumbnail({ listing }: { listing: Listing }) {
       onError={() => setIndex((i) => i + 1)}
       className="w-full h-full object-cover"
     />
+  );
+}
+
+/** "5 photos" pill shown on a listing card when the room has more than one photo. */
+export function PhotoCountBadge({ count }: { count: number }) {
+  if (count < 2) return null;
+  return (
+    <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant font-label text-[11px] font-semibold tabular-nums">
+      <Images className="w-3.5 h-3.5" aria-hidden="true" />
+      {count} photos
+    </span>
   );
 }
 
@@ -271,6 +282,7 @@ export function BedspaceFinderView() {
                     <span className="pointer-events-none absolute top-3 right-3 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/95 text-light-on-surface font-label text-[11px] font-semibold border border-light-outline-variant">
                       {item.policy}
                     </span>
+                    <PhotoCountBadge count={item.photos.length} />
                   </div>
 
                   <div className="p-4 flex flex-col gap-2.5">

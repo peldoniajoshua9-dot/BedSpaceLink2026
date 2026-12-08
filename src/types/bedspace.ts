@@ -30,7 +30,10 @@ export interface Listing {
   policy: RoomPolicy;
   rate: number;
   deposit: number;
+  /** Cover photo (the first of `photos`). */
   image: string;
+  /** Every photo of the room, in the order tenants see them. First is the cover. */
+  photos: string[];
   fallbackImage: string;
   baseMatch: number;
   tags: RoommatePref[];
@@ -114,4 +117,11 @@ export interface NewRoomInput {
   bedCount: number;
   latitude?: number | null;
   longitude?: number | null;
+}
+
+/** One photo in the room editor: an already-saved photo (`url`) or a new one waiting to upload (`file`). */
+export interface RoomPhotoItem {
+  key: string;
+  url?: string;
+  file?: File;
 }

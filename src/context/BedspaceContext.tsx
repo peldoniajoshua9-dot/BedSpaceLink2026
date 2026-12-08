@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
-import { removeRoomPhoto, uploadRoomPhoto } from '../lib/roomPhotos';
+import { removeRoomPhoto, uploadPhotoItems } from '../lib/roomPhotos';
 import type {
   ActiveScreen,
   Applicant,
@@ -10,6 +10,7 @@ import type {
   InvoiceStatus,
   Listing,
   NewRoomInput,
+  RoomPhotoItem,
   NotificationLog,
   ReceiptRecord,
   RoomOccupancy,
@@ -55,10 +56,9 @@ interface BedspaceContextValue {
   recordInvoicePayment: (invoiceId: string, amount: number) => Promise<ReceiptRecord | null>;
   generateMonthlyInvoice: () => Promise<number>;
   verifyApplicant: (applicantId: string) => Promise<void>;
-  createRoom: (input: NewRoomInput, photo: File | null) => Promise<boolean>;
-  updateRoom: (roomId: string, input: NewRoomInput, photo: File | null) => Promise<boolean>;
+  createRoom: (input: NewRoomInput, photos: RoomPhotoItem[]) => Promise<boolean>;
+  updateRoom: (roomId: string, input: NewRoomInput, photos: RoomPhotoItem[]) => Promise<boolean>;
   deleteRoom: (roomId: string) => Promise<boolean>;
-  updateRoomPhoto: (roomId: string, photo: File) => Promise<boolean>;
   updateRoomLocation: (roomId: string, latitude: number, longitude: number) => Promise<boolean>;
   /** Accounts are now created on the sign-in screen; this only shows a hint. */
   registerAccount: (params: {
@@ -97,6 +97,7 @@ interface RoomRow {
   rate: number;
   deposit: number;
   image: string;
+  photos: string[] | null;
   fallback_image: string;
   base_match: number;
   tags: RoommatePref[] | null;
@@ -291,7 +292,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
       supabase
         .from('rooms')
         .select(
-          'id, landlord_id, is_hidden, latitude, longitude, name, short_label, location, policy, rate, deposit, image, fallback_image, base_match, tags, amenities, beds(id, code, status, bed_assignments(tenant_name))'
+          'id, landlord_id, is_hidden, latitude, longitude, name, short_label, location, policy, rate, deposit, image, photos, fallback_image, base_match, tags, amenities, beds(id, code, status, bed_assignments(tenant_name))'
         )
         .order('created_at', { ascending: true }),
       supabase
@@ -386,6 +387,8 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         const chosen = selectedBeds[row.id];
         const stillAvailable = beds.some((b) => b.id === chosen && b.status === 'Available');
         const firstAvailable = beds.find((b) => b.status === 'Available');
+        // Rooms saved before galleries existed only have `image`; treat it as a one-photo gallery.
+        const photoList = row.photos && row.photos.length > 0 ? row.photos : row.image ? [row.image] : [];
         return {
           id: row.id,
           roomId: row.id,
@@ -399,7 +402,8 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
           policy: row.policy,
           rate: row.rate,
           deposit: row.deposit,
-          image: row.image,
+          image: photoList[0] ?? '',
+          photos: photoList,
           fallbackImage: row.fallback_image,
           baseMatch: row.base_match,
           tags: row.tags ?? [],
@@ -551,11 +555,13 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createRoom = useCallback<BedspaceContextValue['createRoom']>(
-    async (input, photo) => {
+    async (input, photos) => {
       if (!userId) return false;
-      let imageUrl = '';
+      let uploaded: string[] = [];
       try {
-        if (photo) imageUrl = await uploadRoomPhoto(userId, photo);
+        const result = await uploadPhotoItems(userId, photos);
+        uploaded = result.uploaded;
+        const urls = result.urls;
 
         const { data: room, error: roomError } = await supabase
           .from('rooms')
@@ -569,7 +575,8 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
             deposit: Math.round(input.deposit),
             amenities: input.amenities.trim(),
             tags: input.tags,
-            image: imageUrl,
+            image: urls[0] ?? '',
+            photos: urls,
             latitude: input.latitude ?? null,
             longitude: input.longitude ?? null,
           })
@@ -588,7 +595,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         void refresh();
         return true;
       } catch (e) {
-        if (imageUrl) void removeRoomPhoto(imageUrl);
+        uploaded.forEach((url) => void removeRoomPhoto(url));
         showToast(e instanceof Error ? e.message : 'Could not save the room.');
         return false;
       }
@@ -596,37 +603,16 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
     [userId, refresh, showToast]
   );
 
-  const updateRoomPhoto = useCallback<BedspaceContextValue['updateRoomPhoto']>(
-    async (roomId, photo) => {
-      if (!userId) return false;
-      const previous = roomRows.find((r) => r.id === roomId)?.image ?? '';
-      try {
-        const url = await uploadRoomPhoto(userId, photo);
-        const { error } = await supabase.from('rooms').update({ image: url }).eq('id', roomId);
-        if (error) {
-          void removeRoomPhoto(url);
-          throw new Error(error.message);
-        }
-        if (previous) void removeRoomPhoto(previous);
-        showToast('Room photo updated. Tenants will see it now.', 'success');
-        void refresh();
-        return true;
-      } catch (e) {
-        showToast(e instanceof Error ? e.message : 'Could not update the photo.');
-        return false;
-      }
-    },
-    [userId, roomRows, refresh, showToast]
-  );
-
   const updateRoom = useCallback<BedspaceContextValue['updateRoom']>(
-    async (roomId, input, photo) => {
+    async (roomId, input, photos) => {
       if (!userId) return false;
       const current = roomRows.find((r) => r.id === roomId);
       if (!current) return false;
-      let newUrl = '';
+      let uploaded: string[] = [];
       try {
-        if (photo) newUrl = await uploadRoomPhoto(userId, photo);
+        const result = await uploadPhotoItems(userId, photos);
+        uploaded = result.uploaded;
+        const urls = result.urls;
 
         if (input.bedCount !== (current.beds?.length ?? 0)) {
           const { error } = await supabase.rpc('set_room_bed_count', { p_room: roomId, p_count: input.bedCount });
@@ -642,19 +628,23 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
           deposit: Math.round(input.deposit),
           amenities: input.amenities.trim(),
           tags: input.tags,
+          image: urls[0] ?? '',
+          photos: urls,
           latitude: input.latitude ?? null,
           longitude: input.longitude ?? null,
         };
-        if (newUrl) patch.image = newUrl;
         const { error } = await supabase.from('rooms').update(patch).eq('id', roomId);
         if (error) throw new Error(error.message);
 
-        if (newUrl && current.image) void removeRoomPhoto(current.image);
+        // Delete the files of photos the landlord took out of the gallery.
+        const before = [...(current.photos ?? []), ...(current.image ? [current.image] : [])];
+        new Set(before.filter((url) => !urls.includes(url))).forEach((url) => void removeRoomPhoto(url));
+
         showToast(`${input.name.trim()} updated.`, 'success');
         void refresh();
         return true;
       } catch (e) {
-        if (newUrl) void removeRoomPhoto(newUrl);
+        uploaded.forEach((url) => void removeRoomPhoto(url));
         showToast(e instanceof Error ? e.message : 'Could not update the room.');
         void refresh();
         return false;
@@ -671,7 +661,7 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         showToast(error.message || 'Could not delete the room.');
         return false;
       }
-      if (typeof data === 'string' && data) void removeRoomPhoto(data);
+      (Array.isArray(data) ? data : []).forEach((url) => void removeRoomPhoto(String(url)));
       showToast(`${name} deleted.`, 'success');
       void refresh();
       return true;
@@ -736,7 +726,6 @@ export function BedspaceProvider({ children }: { children: React.ReactNode }) {
         createRoom,
         updateRoom,
         deleteRoom,
-        updateRoomPhoto,
         updateRoomLocation,
         registerAccount,
         sendTestAlert,
