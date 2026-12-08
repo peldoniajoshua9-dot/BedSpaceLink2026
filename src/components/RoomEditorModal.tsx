@@ -4,6 +4,7 @@ import { useBedspace } from '../context/BedspaceContext';
 import { MAX_PHOTOS, photoProblem } from '../lib/roomPhotos';
 import { plannedBedCodes } from '../lib/bedCodes';
 import type { BedPhotoMap, Listing, RoomPhotoItem, RoomPolicy, RoommatePref } from '../types/bedspace';
+import { FramedPhoto } from './FramedPhoto';
 import { LocationPicker } from './map/LocationPicker';
 import type { LatLng } from './map/LocationPicker';
 
@@ -260,7 +261,7 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
                       key={item.key}
                       className="relative aspect-[4/3] rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container"
                     >
-                      <img src={srcOf(item)} alt={`Room photo ${i + 1}`} className="w-full h-full object-cover" />
+                      <FramedPhoto src={srcOf(item)} alt={`Room photo ${i + 1}`} eager />
                       {i === 0 && (
                         <span className="absolute top-1 left-1 px-2 py-0.5 rounded-full bg-royal-blue text-white font-label text-[10px] font-semibold">
                           Cover
@@ -384,7 +385,7 @@ export function RoomEditorModal({ room, onClose }: { room?: Listing; onClose: ()
                       <div className="relative aspect-[4/3] rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
                         {src ? (
                           <>
-                            <img src={src} alt={`Bedspace ${code}`} className="w-full h-full object-cover" />
+                            <FramedPhoto src={src} alt={`Bedspace ${code}`} eager />
                             <button
                               type="button"
                               onClick={() => clearBedPhoto(code)}

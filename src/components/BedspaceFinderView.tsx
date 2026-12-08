@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BedDouble, Check, Images, List as ListIcon, Map as MapIcon, MapPin, Search, Sun } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Listing, RoommatePref } from '../types/bedspace';
+import { FramedPhoto } from './FramedPhoto';
 import { ReservationModal } from './Modals';
 import { RoomDetailModal } from './RoomDetailModal';
 import { ListingsMap } from './map/ListingsMap';
@@ -29,13 +30,12 @@ export function RoomThumbnail({ listing }: { listing: Listing }) {
   }
 
   return (
-    <img
+    <FramedPhoto
       key={sources[index]}
       src={sources[index]}
       alt={listing.title}
-      referrerPolicy="no-referrer"
+      eager
       onError={() => setIndex((i) => i + 1)}
-      className="w-full h-full object-cover"
     />
   );
 }

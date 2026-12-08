@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { Listing } from '../types/bedspace';
+import { FramedPhoto } from './FramedPhoto';
 import { RoomThumbnail } from './BedspaceFinderView';
 
 interface Props {
@@ -100,17 +101,13 @@ export function PhotoGallery({ listing, children, heightClass = 'h-64 sm:h-[26re
                 type="button"
                 onClick={() => setZoomed(true)}
                 aria-label="View photo full screen"
-                className="block w-full h-full bg-black cursor-zoom-in"
+                className="block w-full h-full cursor-zoom-in"
               >
-                <img
+                <FramedPhoto
                   src={url}
                   alt={`${listing.title}, photo ${i + 1}`}
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                  decoding="async"
-                  referrerPolicy="no-referrer"
+                  eager={i === 0}
                   onError={() => setBroken((prev) => [...prev, url])}
-                  draggable={false}
-                  className="w-full h-full object-contain"
                 />
               </button>
             </div>

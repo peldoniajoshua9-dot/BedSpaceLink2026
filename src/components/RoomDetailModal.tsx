@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BedDouble, Check, ExternalLink, MapPin, Maximize2, X } from 'lucide-react';
 import { useBedspace } from '../context/BedspaceContext';
 import type { Listing, RoommatePref } from '../types/bedspace';
+import { FramedPhoto } from './FramedPhoto';
 import { PhotoGallery } from './PhotoGallery';
 import { PhotoViewer } from './PhotoViewer';
 import { RoomMiniMap } from './map/RoomMiniMap';
@@ -23,17 +24,7 @@ function BedPhoto({ src, code }: { src?: string; code: string }) {
       </div>
     );
   }
-  return (
-    <img
-      src={src}
-      alt={`Bedspace ${code}`}
-      loading="lazy"
-      decoding="async"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className="w-full h-full object-cover"
-    />
-  );
+  return <FramedPhoto src={src} alt={`Bedspace ${code}`} onError={() => setFailed(true)} />;
 }
 
 interface Props {
