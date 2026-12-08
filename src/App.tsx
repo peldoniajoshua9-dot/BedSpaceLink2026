@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AdminVerifyView } from './components/AdminVerifyView';
 import { BedspaceFinderView } from './components/BedspaceFinderView';
 import { Header } from './components/Header';
@@ -63,11 +63,21 @@ function Root() {
   const { user, ready, recovering, logout } = useAuth();
 
   // Opening /admin while signed in as a tenant or landlord signs that person out,
-  // so the admin sign-in page shows instead of the page they were on.
+  // so the admin sign-in page shows instead of the page they were on. This happens once, when
+  // the page opens: a sign-in that happens later in another tab is left alone (the session is
+  // shared between tabs), and this tab just shows the admin sign-in page.
   const leavingForAdmin = ON_ADMIN_PATH && !recovering && user !== null && user.role !== 'admin';
+  const checkedOnOpen = useRef(false);
   useEffect(() => {
-    if (ready && leavingForAdmin) logout();
+    if (!ready || checkedOnOpen.current) return;
+    checkedOnOpen.current = true;
+    if (leavingForAdmin) logout();
   }, [ready, leavingForAdmin, logout]);
+
+  // The admin dashboard only opens at /admin. A new tab at the normal address shares the admin's
+  // saved sign-in, but it shows the public sign-in page (the admin is not signed out in the other tab).
+  const adminOffAdminPath = !ON_ADMIN_PATH && user !== null && user.role === 'admin';
+  const showApp = user !== null && !leavingForAdmin && !adminOffAdminPath;
 
   if (!ready) {
     return (
@@ -79,7 +89,7 @@ function Root() {
 
   return (
     <>
-      {recovering ? <ResetPasswordView /> : user && !leavingForAdmin ? <AppShell user={user} /> : <LoginView />}
+      {recovering ? <ResetPasswordView /> : showApp && user ? <AppShell user={user} /> : <LoginView />}
       <Toast />
     </>
   );
