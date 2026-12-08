@@ -48,6 +48,7 @@ create table if not exists public.rooms (
   rate           integer not null check (rate > 0),
   deposit        integer not null default 0 check (deposit >= 0),
   image          text not null default '',
+  photos         text[] not null default '{}' check (cardinality(photos) <= 12),
   fallback_image text not null default '',
   base_match     integer not null default 80 check (base_match between 0 and 100),
   tags           text[] not null default '{}',
@@ -854,3 +855,6 @@ begin
     end;
   end loop;
 end $$;
+
+-- Make the API pick up new columns and functions straight away.
+notify pgrst, 'reload schema';
