@@ -3,6 +3,7 @@ import { BedDouble, Check, List as ListIcon, Map as MapIcon, MapPin, Search, Sun
 import { useBedspace } from '../context/BedspaceContext';
 import type { Listing, RoommatePref } from '../types/bedspace';
 import { ReservationModal } from './Modals';
+import { RoomDetailModal } from './RoomDetailModal';
 import { ListingsMap } from './map/ListingsMap';
 
 const PREF_OPTIONS: { id: RoommatePref; label: string }[] = [
@@ -42,6 +43,7 @@ export function RoomThumbnail({ listing }: { listing: Listing }) {
 export function BedspaceFinderView() {
   const { listings, activePrefs, togglePref, selectListingBed } = useBedspace();
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [mapFocus, setMapFocus] = useState<{ id: string; n: number } | null>(null);
   const mapTopRef = useRef<HTMLDivElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -257,10 +259,16 @@ export function BedspaceFinderView() {
                 <div>
                   <div className="relative h-44 bg-light-surface-container">
                     <RoomThumbnail listing={item} />
-                    <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-ice-tint text-deep-cobalt border border-soft-azure font-label text-[11px] font-semibold tabular-nums">
+                    <button
+                      type="button"
+                      onClick={() => setDetailId(item.id)}
+                      aria-label={`View details for ${item.title}`}
+                      className="absolute inset-0 w-full h-full cursor-pointer focus-visible:outline-2 focus-visible:outline-royal-blue"
+                    />
+                    <span className="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-ice-tint text-deep-cobalt border border-soft-azure font-label text-[11px] font-semibold tabular-nums">
                       {matchPct}% Roommate Match
                     </span>
-                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/95 text-light-on-surface font-label text-[11px] font-semibold border border-light-outline-variant">
+                    <span className="pointer-events-none absolute top-3 right-3 px-2.5 py-1 rounded-full bg-light-surface-container-lowest/95 text-light-on-surface font-label text-[11px] font-semibold border border-light-outline-variant">
                       {item.policy}
                     </span>
                   </div>
@@ -269,7 +277,13 @@ export function BedspaceFinderView() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <h2 className="font-headline text-[16px] leading-[22px] font-semibold text-light-on-surface">
-                          {item.title}
+                          <button
+                            type="button"
+                            onClick={() => setDetailId(item.id)}
+                            className="text-left hover:text-light-primary hover:underline cursor-pointer"
+                          >
+                            {item.title}
+                          </button>
                         </h2>
                         <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
                           {item.location}
@@ -300,6 +314,13 @@ export function BedspaceFinderView() {
                     <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant">
                       {item.amenities}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => setDetailId(item.id)}
+                      className="self-start inline-flex items-center gap-1 py-1 font-label text-[13px] font-semibold text-light-primary hover:underline cursor-pointer"
+                    >
+                      View details
+                    </button>
 
                     <div className="pt-2 border-t border-light-outline-variant">
                       <span className="block font-label text-[11px] font-semibold text-light-on-surface-variant mb-2">
@@ -366,6 +387,25 @@ export function BedspaceFinderView() {
           })}
         </section>
       )}
+
+      <RoomDetailModal
+        listing={listings.find((l) => l.id === detailId) ?? null}
+        matchPct={(() => {
+          const l = listings.find((x) => x.id === detailId);
+          return l ? computeMatch(l) : 0;
+        })()}
+        activePrefs={activePrefs}
+        onClose={() => setDetailId(null)}
+        onReserve={(listing, bedId) => {
+          setDetailId(null);
+          setActiveBooking({ listing, bedId });
+        }}
+        onViewOnMap={(listing) => {
+          setDetailId(null);
+          setViewMode('map');
+          setMapFocus({ id: listing.id, n: Date.now() });
+        }}
+      />
 
       <ReservationModal
         booking={activeBooking}
