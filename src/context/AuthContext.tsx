@@ -158,7 +158,7 @@ interface AuthContextValue {
   /** A one-time message for the sign-in screen (e.g. "Password updated"). */
   authNotice: AuthNotice | null;
   clearAuthNotice: () => void;
-  requestPasswordReset: (email: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  requestPasswordReset: (email: string, role: Role) => Promise<{ ok: true } | { ok: false; error: string }>;
   completePasswordReset: (newPassword: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   cancelRecovery: () => void;
 }
@@ -376,17 +376,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clearAuthNotice = useCallback(() => setAuthNotice(null), []);
 
-  const requestPasswordReset = useCallback<AuthContextValue['requestPasswordReset']>(async (emailInput) => {
+  const requestPasswordReset = useCallback<AuthContextValue['requestPasswordReset']>(async (emailInput, role) => {
     const email = normalizeEmail(emailInput);
     if (!isValidEmail(email)) return { ok: false, error: 'Enter a valid email address.' };
-    // The link in the email brings the person back to this site.
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
-    if (error) {
-      if (/rate|too many|seconds|limit/i.test(error.message)) {
-        return { ok: false, error: 'Too many requests. Please wait a few minutes and try again.' };
+
+    if (role === 'admin') {
+      // Nobody can send an admin a link, so the admin's own link is emailed directly.
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+      if (error) {
+        if (/rate|too many|seconds|limit/i.test(error.message)) {
+          return { ok: false, error: 'Too many requests. Please wait a few minutes and try again.' };
+        }
+        return { ok: false, error: error.message };
       }
-      return { ok: false, error: error.message };
+      return { ok: true };
     }
+
+    // Everyone else asks an admin, who is notified and sends the link.
+    const { error } = await supabase.rpc('request_password_reset', { p_email: email });
+    if (error) return { ok: false, error: 'Could not send your request. Please try again.' };
     return { ok: true };
   }, []);
 

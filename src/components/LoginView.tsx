@@ -176,32 +176,34 @@ export function LoginView() {
       </div>
 
       <section className="w-full max-w-[440px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-8 flex flex-col gap-6">
-        {/* Mode tabs */}
-        <div
-          className="grid grid-cols-2 gap-1 p-1 rounded bg-light-surface-container-low border border-light-outline-variant"
-          role="tablist"
-          aria-label="Authentication mode"
-        >
-          {(['signin', 'register'] as Mode[]).map((tab) => {
-            const active = mode === tab;
-            return (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => switchMode(tab)}
-                className={`py-2 rounded font-label text-[14px] leading-[20px] font-semibold cursor-pointer transition-colors duration-150 ${
-                  active
-                    ? 'bg-light-surface-container-lowest text-deep-cobalt border border-light-outline-variant'
-                    : 'text-light-on-surface-variant hover:text-light-on-surface'
-                }`}
-              >
-                {tab === 'signin' ? 'Sign in' : 'Create account'}
-              </button>
-            );
-          })}
-        </div>
+        {/* Mode tabs (hidden on the reset page) */}
+        {!forgot && (
+          <div
+            className="grid grid-cols-2 gap-1 p-1 rounded bg-light-surface-container-low border border-light-outline-variant"
+            role="tablist"
+            aria-label="Authentication mode"
+          >
+            {(['signin', 'register'] as Mode[]).map((tab) => {
+              const active = mode === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => switchMode(tab)}
+                  className={`py-2 rounded font-label text-[14px] leading-[20px] font-semibold cursor-pointer transition-colors duration-150 ${
+                    active
+                      ? 'bg-light-surface-container-lowest text-deep-cobalt border border-light-outline-variant'
+                      : 'text-light-on-surface-variant hover:text-light-on-surface'
+                  }`}
+                >
+                  {tab === 'signin' ? 'Sign in' : 'Create account'}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {notice && (
           <div
@@ -212,7 +214,7 @@ export function LoginView() {
           </div>
         )}
 
-        {!hasAdmin && (
+        {!hasAdmin && !forgot && (
           <div className="rounded border border-royal-blue bg-ice-tint text-deep-cobalt px-3 py-2.5 font-body text-[14px] leading-[20px] flex flex-col gap-1.5">
             <span>No admin account exists yet. Create the first admin to start verifying landlords.</span>
             <button
@@ -229,7 +231,7 @@ export function LoginView() {
         )}
 
         {mode === 'signin' && forgot ? (
-          <ForgotPasswordForm initialEmail={email} onBack={() => setForgot(false)} />
+          <ForgotPasswordForm initialEmail={email} role={role} onBack={() => setForgot(false)} />
         ) : mode === 'signin' ? (
           <div className="flex flex-col gap-4">
             <div>

@@ -1,5 +1,12 @@
 import { useMemo } from 'react';
-import type { AdminInvoice, AdminProperty, AdminUser, AuditEntry, AccountAction } from '../../hooks/useAdminData';
+import type {
+  AdminInvoice,
+  AdminProperty,
+  AdminResetRequest,
+  AdminUser,
+  AuditEntry,
+  AccountAction,
+} from '../../hooks/useAdminData';
 import { ActionButton, Badge, Panel, StackedBar, StatCard, formatDateTime, peso } from './ui';
 import { displayName } from './accountActions';
 
@@ -14,6 +21,7 @@ export function OverviewTab({
   properties,
   invoices,
   audit,
+  resetRequests,
   onGoto,
   onAction,
 }: {
@@ -21,6 +29,7 @@ export function OverviewTab({
   properties: AdminProperty[];
   invoices: AdminInvoice[];
   audit: AuditEntry[];
+  resetRequests: AdminResetRequest[];
   onGoto: (tab: 'verification' | 'billing' | 'activity') => void;
   onAction: (user: AdminUser, action: AccountAction) => void;
 }) {
@@ -95,6 +104,37 @@ export function OverviewTab({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <div className="flex flex-col gap-6">
+        <Panel
+          title="Password reset requests"
+          subtitle="People who forgot their password. Send them a reset link."
+        >
+          {resetRequests.length === 0 ? (
+            <p className="p-6 text-center font-body text-[14px] text-light-on-surface-variant">
+              No one is waiting for a password reset.
+            </p>
+          ) : (
+            <ul className="divide-y divide-light-outline-variant">
+              {resetRequests.slice(0, 5).map((r) => {
+                const u = users.find((x) => x.id === r.profileId);
+                if (!u) return null;
+                return (
+                  <li key={r.profileId} className="p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="block font-body text-[14px] font-medium text-light-on-surface truncate">
+                        {displayName(u)}
+                      </span>
+                      <span className="block font-label text-[11px] font-semibold text-light-on-surface-variant truncate">
+                        {u.email} · asked {formatDateTime(r.requestedAt)}
+                      </span>
+                    </div>
+                    <ActionButton onClick={() => onAction(u, 'send_reset')}>Send reset link</ActionButton>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Panel>
+
         <Panel
           title="Email confirmations"
           subtitle="New accounts cannot sign in until you confirm their email"

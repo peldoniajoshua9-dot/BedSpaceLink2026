@@ -138,6 +138,15 @@ create table if not exists public.landlord_documents (
   unique (landlord_id, kind)
 );
 
+-- People who asked for a password reset. An admin sends them the link.
+create table if not exists public.password_reset_requests (
+  id           uuid primary key default gen_random_uuid(),
+  profile_id   uuid not null references public.profiles(id) on delete cascade,
+  requested_at timestamptz not null default now(),
+  handled_at   timestamptz
+);
+create index if not exists password_reset_open_idx on public.password_reset_requests (profile_id) where handled_at is null;
+
 -- Record of admin actions (verify, reject, suspend, reactivate).
 create table if not exists public.audit_log (
   id          uuid primary key default gen_random_uuid(),
@@ -200,6 +209,7 @@ alter table public.receipts        enable row level security;
 alter table public.notifications   enable row level security;
 alter table public.audit_log       enable row level security;
 alter table public.landlord_documents enable row level security;
+alter table public.password_reset_requests enable row level security;
 
 drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles for select to authenticated
@@ -258,6 +268,10 @@ create policy docs_update on public.landlord_documents for update to authenticat
 drop policy if exists docs_delete on public.landlord_documents;
 create policy docs_delete on public.landlord_documents for delete to authenticated
   using (landlord_id = auth.uid() and public.is_pending_landlord());
+
+drop policy if exists reset_requests_select on public.password_reset_requests;
+create policy reset_requests_select on public.password_reset_requests for select to authenticated
+  using (public.is_admin());
 
 drop policy if exists audit_select on public.audit_log;
 create policy audit_select on public.audit_log for select to authenticated
@@ -707,6 +721,28 @@ begin
   values (p_profile_id, 'Email', 'Your email address was confirmed. You can sign in now.');
 end $$;
 
+-- Someone asks for a password reset (works before signing in). The admins are notified and
+-- send the link themselves. Does nothing visible for unknown emails, so it reveals nothing.
+create or replace function public.request_password_reset(p_email text)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_p public.profiles;
+begin
+  if p_email is null or length(p_email) > 254 then return; end if;
+  select * into v_p from public.profiles where email = lower(trim(p_email));
+  if not found or v_p.role = 'admin' then return; end if;
+  -- One open request per person, so nobody can flood the admin.
+  if exists (select 1 from public.password_reset_requests where profile_id = v_p.id and handled_at is null) then
+    return;
+  end if;
+
+  insert into public.password_reset_requests (profile_id) values (v_p.id);
+  insert into public.notifications (recipient_id, channel, body)
+  select id, 'Email',
+         'Password reset requested by ' || v_p.full_name || ' (' || v_p.email || '). Open Users to send a reset link.'
+    from public.profiles where role = 'admin';
+end $$;
+
 -- Records that an admin sent someone a password reset link (the email itself is sent by the app).
 create or replace function public.log_password_reset_sent(p_profile_id uuid)
 returns void language plpgsql security definer set search_path = public as $$
@@ -718,6 +754,8 @@ begin
   select * into v_target from public.profiles where id = p_profile_id;
   if not found then raise exception 'Account not found.'; end if;
   select full_name into v_actor from public.profiles where id = auth.uid();
+  update public.password_reset_requests set handled_at = now()
+   where profile_id = p_profile_id and handled_at is null;
   insert into public.audit_log (actor_id, actor_name, action, target_id, target_name, detail)
   values (auth.uid(), v_actor, 'Sent password reset', p_profile_id,
           coalesce(v_target.property_name, v_target.full_name), v_target.email);
@@ -750,6 +788,7 @@ revoke all on function public.delete_room(uuid)                        from publ
 revoke all on function public.set_room_bed_count(uuid, integer)        from public;
 revoke all on function public.my_reservations()                        from public;
 revoke all on function public.confirm_email(uuid)                      from public;
+revoke all on function public.request_password_reset(text)             from public;
 revoke all on function public.log_password_reset_sent(uuid)            from public;
 revoke all on function public.mark_notifications_read()                from public;
 revoke all on function public.send_test_alert()                        from public;
@@ -765,6 +804,7 @@ grant execute on function public.delete_room(uuid)                      to authe
 grant execute on function public.set_room_bed_count(uuid, integer)      to authenticated;
 grant execute on function public.my_reservations()                      to authenticated;
 grant execute on function public.confirm_email(uuid)                    to authenticated;
+grant execute on function public.request_password_reset(text)           to anon, authenticated;
 grant execute on function public.log_password_reset_sent(uuid)          to authenticated;
 grant execute on function public.mark_notifications_read()              to authenticated;
 grant execute on function public.send_test_alert()                      to authenticated;
@@ -774,7 +814,7 @@ grant execute on function public.has_admin()                            to anon,
 do $$
 declare t text;
 begin
-  foreach t in array array['rooms','beds','bed_assignments','invoices','receipts','notifications','profiles','audit_log','landlord_documents'] loop
+  foreach t in array array['rooms','beds','bed_assignments','invoices','receipts','notifications','profiles','audit_log','landlord_documents','password_reset_requests'] loop
     begin
       execute format('alter publication supabase_realtime add table public.%I', t);
     exception when duplicate_object then null;

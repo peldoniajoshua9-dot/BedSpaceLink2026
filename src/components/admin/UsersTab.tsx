@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import type { AccountAction, AdminUser } from '../../hooks/useAdminData';
+import type { AccountAction, AdminResetRequest, AdminUser } from '../../hooks/useAdminData';
 import type { Role } from '../../context/AuthContext';
 import { ROLE_LABEL } from '../../context/AuthContext';
 import { ActionButton, Badge, DataTable, Panel, Th, formatDate, inputClass } from './ui';
@@ -8,10 +8,12 @@ import { STATUS_TONE } from './VerificationTab';
 
 export function UsersTab({
   users,
+  resetRequests,
   currentUserId,
   onAction,
 }: {
   users: AdminUser[];
+  resetRequests: AdminResetRequest[];
   currentUserId: string;
   onAction: (user: AdminUser, action: AccountAction) => void;
 }) {
@@ -107,11 +109,10 @@ export function UsersTab({
                   {u.email}
                   {u.role === 'landlord' && u.propertyName ? ` · ${u.propertyName}` : ''}
                 </span>
-                {!u.emailConfirmed && (
-                  <span className="mt-1 inline-block">
-                    <Badge tone="warning">Email not confirmed</Badge>
-                  </span>
-                )}
+                <span className="mt-1 flex flex-wrap gap-1">
+                  {!u.emailConfirmed && <Badge tone="warning">Email not confirmed</Badge>}
+                  {resetRequests.some((r) => r.profileId === u.id) && <Badge tone="primary">Reset requested</Badge>}
+                </span>
               </td>
               <td className="px-4 py-3">
                 <Badge tone={u.role === 'admin' ? 'primary' : 'neutral'}>{ROLE_LABEL[u.role]}</Badge>

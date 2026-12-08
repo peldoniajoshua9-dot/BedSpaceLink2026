@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowLeft, Mail } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { ROLE_LABEL, useAuth } from '../context/AuthContext';
+import type { Role } from '../context/AuthContext';
 
 const INPUT =
   'w-full rounded border border-light-outline-variant bg-light-surface-container-lowest py-2.5 pl-10 pr-3 text-[14px] leading-[20px] text-light-on-surface placeholder:text-light-on-surface-variant focus:border-royal-blue focus:ring-2 focus:ring-soft-azure focus:outline-none';
@@ -9,7 +10,15 @@ const BUTTON =
   'w-full py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-deep-cobalt font-label text-[14px] leading-[20px] font-semibold cursor-pointer transition-colors duration-150 disabled:opacity-60 disabled:cursor-not-allowed';
 
 /** Asks for an email address and sends a password reset link. */
-export function ForgotPasswordForm({ initialEmail, onBack }: { initialEmail: string; onBack: () => void }) {
+export function ForgotPasswordForm({
+  initialEmail,
+  role,
+  onBack,
+}: {
+  initialEmail: string;
+  role: Role;
+  onBack: () => void;
+}) {
   const { requestPasswordReset } = useAuth();
   const [email, setEmail] = useState(initialEmail);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -21,7 +30,7 @@ export function ForgotPasswordForm({ initialEmail, onBack }: { initialEmail: str
     if (busy) return;
     setBusy(true);
     setError(null);
-    const result = await requestPasswordReset(email);
+    const result = await requestPasswordReset(email, role);
     setBusy(false);
     if (result.ok) setSentTo(email.trim());
     else setError(result.error);
@@ -41,7 +50,12 @@ export function ForgotPasswordForm({ initialEmail, onBack }: { initialEmail: str
       <div>
         <h1 className="font-headline text-[24px] leading-[30px] font-semibold text-light-on-surface">Reset your password</h1>
         <p className="font-body text-[14px] leading-[20px] text-light-on-surface-variant mt-1">
-          Enter the email you registered with and we&apos;ll send you a link to choose a new password.
+          {role === 'admin'
+            ? 'Enter your admin email and we’ll email you a link to choose a new password.'
+            : 'Enter the email you registered with. An admin is notified and will email you a link to choose a new password.'}
+        </p>
+        <p className="font-label text-[12px] font-semibold text-light-on-surface-variant mt-1">
+          Account role: {ROLE_LABEL[role]}
         </p>
       </div>
 
@@ -50,8 +64,17 @@ export function ForgotPasswordForm({ initialEmail, onBack }: { initialEmail: str
           role="status"
           className="rounded border border-light-success bg-light-success-container text-light-on-success-container px-3 py-2.5 font-body text-[14px] leading-[20px]"
         >
-          If an account exists for <strong>{sentTo}</strong>, a reset link is on its way. Check your inbox and spam
-          folder, then open the link on this device.
+          {role === 'admin' ? (
+            <>
+              If an admin account exists for <strong>{sentTo}</strong>, a reset link is on its way. Check your inbox
+              and spam folder.
+            </>
+          ) : (
+            <>
+              Your request was sent to an admin. If an account exists for <strong>{sentTo}</strong>, they will email
+              you a link to choose a new password. Check your inbox and spam folder after they send it.
+            </>
+          )}
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
@@ -85,7 +108,7 @@ export function ForgotPasswordForm({ initialEmail, onBack }: { initialEmail: str
           )}
 
           <button type="submit" disabled={busy} className={BUTTON}>
-            {busy ? 'Sending…' : 'Send reset link'}
+            {busy ? 'Sending…' : role === 'admin' ? 'Send reset link' : 'Ask an admin to reset it'}
           </button>
         </form>
       )}

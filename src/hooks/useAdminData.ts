@@ -52,6 +52,11 @@ export interface AdminDoc {
   uploadedAt: string;
 }
 
+export interface AdminResetRequest {
+  profileId: string;
+  requestedAt: string;
+}
+
 export interface AuditEntry {
   id: string;
   actor: string;
@@ -124,13 +129,14 @@ export function useAdminData() {
   const [invoices, setInvoices] = useState<AdminInvoice[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [documents, setDocuments] = useState<AdminDoc[]>([]);
+  const [resetRequests, setResetRequests] = useState<AdminResetRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
 
   const load = useCallback(async () => {
     try {
-      const [profilesRes, roomsRes, invoicesRes, auditRes, docsRes] = await Promise.all([
+      const [profilesRes, roomsRes, invoicesRes, auditRes, docsRes, resetRes] = await Promise.all([
         supabase
           .from('profiles')
           .select('id, full_name, email, mobile, role, property_name, status, email_confirmed, created_at')
@@ -150,10 +156,15 @@ export function useAdminData() {
           .order('created_at', { ascending: false })
           .limit(100),
         supabase.from('landlord_documents').select('landlord_id, kind, path, file_name, uploaded_at'),
+        supabase
+          .from('password_reset_requests')
+          .select('profile_id, requested_at')
+          .is('handled_at', null)
+          .order('requested_at', { ascending: false }),
       ]);
       if (!mounted.current) return;
 
-      const firstError = profilesRes.error || roomsRes.error || invoicesRes.error || auditRes.error || docsRes.error;
+      const firstError = profilesRes.error || roomsRes.error || invoicesRes.error || auditRes.error || docsRes.error || resetRes.error;
       setError(firstError ? firstError.message : null);
 
       const profiles = (profilesRes.data ?? []) as ProfileRow[];
@@ -207,6 +218,13 @@ export function useAdminData() {
         }))
       );
 
+      setResetRequests(
+        ((resetRes.data ?? []) as { profile_id: string; requested_at: string }[]).map((r) => ({
+          profileId: r.profile_id,
+          requestedAt: r.requested_at,
+        }))
+      );
+
       setDocuments(
         ((docsRes.data ?? []) as DocRow[]).map((d) => ({
           landlordId: d.landlord_id,
@@ -244,7 +262,7 @@ export function useAdminData() {
       timer = window.setTimeout(() => void load(), 400);
     };
     const channel = supabase.channel('bedspacelink-admin-dashboard');
-    for (const table of ['profiles', 'rooms', 'beds', 'invoices', 'audit_log', 'landlord_documents']) {
+    for (const table of ['profiles', 'rooms', 'beds', 'invoices', 'audit_log', 'landlord_documents', 'password_reset_requests']) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, schedule);
     }
     channel.subscribe();
@@ -325,5 +343,5 @@ export function useAdminData() {
     [load]
   );
 
-  return { users, properties, invoices, audit, documents, loading, error, reload: load, act, setRoomHidden, clearRoomPhoto };
+  return { users, properties, invoices, audit, documents, resetRequests, loading, error, reload: load, act, setRoomHidden, clearRoomPhoto };
 }
